@@ -43,7 +43,7 @@
   </distributionManagement>
 
   <properties>
-    <maven-plugin-report-plugin.version>3.15.1</maven-plugin-report-plugin.version>
+    <maven-plugin-report-plugin.version>3.16.0</maven-plugin-report-plugin.version>
 
     <!-- Site attributes -->
     <project-version>${project.version}</project-version>
@@ -196,7 +196,7 @@
       <plugin>
         <groupId>org.eclipse.sisu</groupId>
         <artifactId>sisu-maven-plugin</artifactId>
-        <version>0.9.0.M4</version>
+        <version>1.1.1</version>
         <executions>
           <execution>
             <id>generate-sisu-descriptor</id>
