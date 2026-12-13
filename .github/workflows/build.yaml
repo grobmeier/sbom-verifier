@@ -68,6 +68,15 @@ jobs:
           path: .mimir/local
           enableCrossOsArchive: true
 
+      - name: Check Windows wrapper with a hidden Maven home
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:MAVEN_USER_HOME = Join-Path $env:RUNNER_TEMP 'maven-wrapper-hidden-home'
+          $mavenUserHome = New-Item -ItemType Directory -Path $env:MAVEN_USER_HOME
+          $mavenUserHome.Attributes = $mavenUserHome.Attributes -bor [System.IO.FileAttributes]::Hidden
+          cmd.exe /d /c mvnw.cmd --version
+
       - name: Build
         id: build
         shell: bash
