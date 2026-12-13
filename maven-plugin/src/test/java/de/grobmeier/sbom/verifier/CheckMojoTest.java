@@ -16,7 +16,10 @@
 package de.grobmeier.sbom.verifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.grobmeier.sbom.verifier.internal.MojoUtils;
@@ -65,6 +68,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 class CheckMojoTest {
 
@@ -109,6 +113,11 @@ class CheckMojoTest {
     }
 
     private static CheckMojo createCheckMojo(MavenProject project) throws ComponentLookupException {
+        return createCheckMojo(project, Set.copyOf(container.lookupList(BomBuilder.class)));
+    }
+
+    private static CheckMojo createCheckMojo(MavenProject project, Set<BomBuilder> bomBuilders)
+            throws ComponentLookupException {
         // Maven Session
         MavenExecutionRequest request = createMavenExecutionRequest();
         MavenExecutionResult result = mock(MavenExecutionResult.class);
@@ -117,8 +126,6 @@ class CheckMojoTest {
         MojoExecution mojoExecution = new MojoExecution(createMojoDescriptor());
         // Configurator
         ComponentConfigurator configurator = container.lookup(ComponentConfigurator.class, "basic");
-        // Bom builders
-        Set<BomBuilder> bomBuilders = Set.copyOf(container.lookupList(BomBuilder.class));
         LocalRepositoryManagerFactory localRepositoryManagerFactory =
                 container.lookup(LocalRepositoryManagerFactory.class);
         CheckMojo mojo = new CheckMojo(
@@ -163,6 +170,45 @@ class CheckMojoTest {
         CheckMojo mojo = createCheckMojo();
         mojo.addRule(fromString("<completeness/>"));
         assertThat(mojo.createEnforcerRules()).hasSize(1);
+    }
+
+    static Stream<Arguments> dependencySbomResolution() {
+        return Stream.of(
+                Arguments.of(List.of(), true),
+                Arguments.of(List.of("completeness"), false),
+                Arguments.of(List.of("checksum"), true),
+                Arguments.of(List.of("completeness", "checksum"), true));
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void dependencySbomResolution(List<String> rules, boolean expected) throws Exception {
+        MavenProject project = new MavenProject();
+        project.setGroupId("example");
+        project.setArtifactId("app");
+        project.setVersion("1");
+        project.setArtifact(
+                new DefaultArtifact("example", "app", "1", "compile", "jar", null, new DefaultArtifactHandler("jar")));
+        project.addAttachedArtifact(new DefaultArtifact(
+                "example", "app", "1", "compile", "xml", "cyclonedx", new DefaultArtifactHandler("xml")));
+
+        Component component = mock(Component.class);
+        when(component.getArtifact()).thenReturn(new org.eclipse.aether.artifact.DefaultArtifact("example:app:1"));
+        BillOfMaterials bom = mock(BillOfMaterials.class);
+        when(bom.getComponent()).thenReturn(component);
+        BomBuilder builder = mock(BomBuilder.class);
+        when(builder.isSupported(any())).thenReturn(true);
+        when(builder.build(eq(repoSession), any())).thenReturn(bom);
+
+        CheckMojo mojo = createCheckMojo(project, Set.of(builder));
+        for (String rule : rules) {
+            mojo.addRule(fromString("<" + rule + "/>"));
+        }
+        mojo.execute();
+
+        ArgumentCaptor<BomBuilderRequest> request = ArgumentCaptor.forClass(BomBuilderRequest.class);
+        verify(builder).build(eq(repoSession), request.capture());
+        assertThat(request.getValue().resolveDependencySboms()).isEqualTo(expected);
     }
 
     @Test
