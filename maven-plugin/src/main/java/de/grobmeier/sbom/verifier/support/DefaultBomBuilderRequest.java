@@ -33,16 +33,21 @@ public class DefaultBomBuilderRequest implements BomBuilderRequest {
     private final Artifact artifact;
     private final Artifact mainBillOfMaterials;
     private final Set<Artifact> allBillsOfMaterials;
+    private final boolean resolveDependencySboms;
 
     public static Builder newBuilder() {
         return new Builder();
     }
 
     private DefaultBomBuilderRequest(
-            Artifact artifact, Artifact mainBillOfMaterials, Set<Artifact> allBillsOfMaterials) {
+            Artifact artifact,
+            Artifact mainBillOfMaterials,
+            Set<Artifact> allBillsOfMaterials,
+            boolean resolveDependencySboms) {
         this.artifact = artifact;
         this.mainBillOfMaterials = mainBillOfMaterials;
         this.allBillsOfMaterials = Collections.unmodifiableSet(allBillsOfMaterials);
+        this.resolveDependencySboms = resolveDependencySboms;
     }
 
     @Override
@@ -60,10 +65,16 @@ public class DefaultBomBuilderRequest implements BomBuilderRequest {
         return allBillsOfMaterials;
     }
 
+    @Override
+    public boolean resolveDependencySboms() {
+        return resolveDependencySboms;
+    }
+
     public static final class Builder implements Supplier<BomBuilderRequest> {
         private @Nullable Artifact artifact;
         private @Nullable Artifact mainBillOfMaterials;
         private final Set<Artifact> allBillsOfMaterials = new TreeSet<>(Artifacts::compare);
+        private boolean resolveDependencySboms = true;
 
         private Builder() {}
 
@@ -82,13 +93,19 @@ public class DefaultBomBuilderRequest implements BomBuilderRequest {
             return this;
         }
 
+        public Builder setResolveDependencySboms(boolean resolveDependencySboms) {
+            this.resolveDependencySboms = resolveDependencySboms;
+            return this;
+        }
+
         @Override
         public BomBuilderRequest get() {
             if (artifact == null || mainBillOfMaterials == null) {
                 throw new IllegalStateException("Required `artifact` (" + artifact + ") and `mainBillOfMaterials` ("
                         + mainBillOfMaterials + ") arguments were not provided.");
             }
-            return new DefaultBomBuilderRequest(artifact, mainBillOfMaterials, allBillsOfMaterials);
+            return new DefaultBomBuilderRequest(
+                    artifact, mainBillOfMaterials, allBillsOfMaterials, resolveDependencySboms);
         }
     }
 }

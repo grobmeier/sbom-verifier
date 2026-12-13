@@ -181,6 +181,9 @@ public class CheckMojo extends AbstractMojo {
                     BomBuilderRequest request = DefaultBomBuilderRequest.newBuilder()
                             .setArtifact(artifact)
                             .setMainBillOfMaterials(mainBillOfMaterials)
+                            .setResolveDependencySboms(rules.size() != 1
+                                    || !CompletenessRule.class.equals(
+                                            rules.get(0).getClass()))
                             .get();
 
                     BillOfMaterials billOfMaterials = bomBuilder.build(effectiveRepoSession, request);
