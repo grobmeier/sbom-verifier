@@ -76,7 +76,7 @@ public class CycloneDxBomBuilder implements BomBuilder {
                 .setComponent(mainComponent);
         // Create dependencies
         for (org.cyclonedx.model.Component dependency : nullToEmpty(bom.getComponents())) {
-            builder.addDependency(createDependency(repoSession, dependency));
+            builder.addDependency(createDependency(repoSession, dependency, request.resolveDependencySboms()));
         }
         return builder.get();
     }
@@ -107,7 +107,10 @@ public class CycloneDxBomBuilder implements BomBuilder {
         return builder.get();
     }
 
-    private Component createDependency(RepositorySystemSession repoSession, org.cyclonedx.model.Component cdxComponent)
+    private Component createDependency(
+            RepositorySystemSession repoSession,
+            org.cyclonedx.model.Component cdxComponent,
+            boolean resolveDependencySboms)
             throws BomBuildingException {
         Artifact artifact = CycloneDxUtils.toArtifact(cdxComponent);
         RemoteRepository remoteRepository = Artifacts.getRemoteRepository(artifact, repoSession);
@@ -119,8 +122,10 @@ public class CycloneDxBomBuilder implements BomBuilder {
         }
         DefaultComponent.Builder builder = DefaultComponent.newBuilder().setArtifact(artifact);
         processGenericComponent(builder, cdxComponent);
-        for (Artifact bom : findBomArtifacts(repoSession, artifact, remoteRepository)) {
-            builder.addBillOfMaterials(bom);
+        if (resolveDependencySboms) {
+            for (Artifact bom : findBomArtifacts(repoSession, artifact, remoteRepository)) {
+                builder.addBillOfMaterials(bom);
+            }
         }
         return builder.get();
     }

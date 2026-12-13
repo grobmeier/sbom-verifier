@@ -19,7 +19,13 @@ import static de.grobmeier.sbom.verifier.internal.Artifacts.withClassifier;
 import static de.grobmeier.sbom.verifier.internal.Artifacts.withExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.github.packageurl.MalformedPackageURLException;
 import com.github.packageurl.PackageURL;
@@ -46,6 +52,8 @@ import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.artifact.Artifact;
 import org.eclipse.aether.artifact.ArtifactProperties;
 import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.resolution.ArtifactRequest;
+import org.eclipse.aether.resolution.ArtifactResult;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -121,6 +129,30 @@ class CycloneDxBomBuilderTest {
                 .containsEntry(Component.ChecksumAlgorithm.MD5, "d89516699543c5c21be87ee1760695f3")
                 .containsEntry(Component.ChecksumAlgorithm.SHA1, "b02c125db8b6d295adf72ae6e71af5d83bce2370");
         assertThat(dependency.getExternalReferences()).isEmpty();
+    }
+
+    @Test
+    void skipDependencySbomsKeepsDependencyIdentity() throws Exception {
+        RepositorySystem resolver = mock(RepositorySystem.class);
+        when(resolver.resolveArtifact(eq(repoSession), any(ArtifactRequest.class)))
+                .thenAnswer(invocation -> {
+                    ArtifactRequest request = invocation.getArgument(1);
+                    return new ArtifactResult(request).setArtifact(request.getArtifact());
+                });
+        BomBuilderRequest original = createRequest("single-dep-cyclonedx.xml");
+        BomBuilderRequest request = DefaultBomBuilderRequest.newBuilder()
+                .setArtifact(original.getArtifact())
+                .setMainBillOfMaterials(original.getMainBillOfMaterials())
+                .setResolveDependencySboms(false)
+                .get();
+        BillOfMaterials bom = new CycloneDxBomBuilder(resolver, mock(Logger.class)).build(repoSession, request);
+
+        assertThat(bom.getDependencies()).singleElement().satisfies(dependency -> {
+            assertThat(dependency.getPurl()).isEqualTo(log4jApiPurl);
+            assertThat(dependency.getBillsOfMaterials()).isEmpty();
+        });
+        verify(resolver, never()).resolveArtifact(eq(repoSession), argThat(attempt -> "cyclonedx"
+                .equals(attempt.getArtifact().getClassifier())));
     }
 
     @Test
