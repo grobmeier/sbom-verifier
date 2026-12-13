@@ -99,6 +99,7 @@ Completeness compares the Maven dependency graph with the SBOM. It does not insp
 
 | Symptom | Check |
 | --- | --- |
+| The build requires JDK 21 | Use JDK 21 or newer to build the plugin. |
 | A consuming project cannot resolve a source build | Install the source version and match its coordinates in the consuming POM |
 | No verifier output | Check the plugin execution and confirm that the build reaches `verify` |
 | No SBOM attached | Check generator execution order and `skipNotDeployed` |
