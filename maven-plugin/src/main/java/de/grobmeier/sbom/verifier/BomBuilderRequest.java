@@ -29,4 +29,9 @@ public interface BomBuilderRequest {
     Artifact getMainBillOfMaterials();
 
     Collection<Artifact> getAllBillsOfMaterials();
+
+    /** Whether to resolve SBOMs published for dependencies. */
+    default boolean resolveDependencySboms() {
+        return true;
+    }
 }

@@ -87,6 +87,7 @@ CycloneDX requires `skipNotDeployed=false` for modules that skip deployment. Che
 - The `check` goal reads supported CycloneDX XML and JSON attachments for the current Maven module.
 - `requireSbom=true` requires at least one supported attachment. The goal checks every supported attachment.
 - The `completeness` rule checks project identity and resolved compile/runtime dependency coverage, including transitive dependencies.
+- When `completeness` is the only rule, the verifier checks attached XML and JSON without looking up dependency SBOMs.
 - Completeness excludes provided, test, and system dependencies. It permits extra SBOM components.
 - The `checksum` rule verifies recorded checksums against dependency artifacts.
 - HTTP 429, HTTP 5xx, and connection failures produce unavailable-reference warnings by default. `failOnUnavailable=true` makes these failures fatal.
