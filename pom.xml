@@ -155,7 +155,7 @@
       ~
       ~ Baseline: Maven 3.9.x
       -->
-    <maven.version>3.10.0</maven.version>
+    <maven.version>3.9.16</maven.version>
     <maven-resolver.version>1.9.27</maven-resolver.version>
     <!-- Pinned transitive versions -->
     <jackson.version>2.22.4</jackson.version>
