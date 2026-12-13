@@ -99,7 +99,7 @@
     <central.autoPublish>false</central.autoPublish>
     <central.waitUntil>validated</central.waitUntil>
 
-    <javaBuildVersion>17</javaBuildVersion>
+    <javaBuildVersion>21</javaBuildVersion>
     <minimumMavenVersion>3.9.6</minimumMavenVersion>
 
     <!-- Enable reproducible builds -->
@@ -109,9 +109,9 @@
     <maven.site.deploy.skip>true</maven.site.deploy.skip>
 
     <!-- Maven plugin dependencies -->
-    <error_prone.version>2.38.0</error_prone.version>
+    <error_prone.version>2.52.0</error_prone.version>
     <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
-    <palantir-java-format.version>2.68.0</palantir-java-format.version>
+    <palantir-java-format.version>2.103.0</palantir-java-format.version>
 
     <!-- Maven plugin versions -->
     <apache-jar-resource-bundle.version>1.5</apache-jar-resource-bundle.version>
@@ -126,7 +126,7 @@
     <log4j-changelog-maven-plugin.version>0.9.0</log4j-changelog-maven-plugin.version>
     <maven-artifact-plugin.version>3.7.0</maven-artifact-plugin.version>
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
-    <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
@@ -140,7 +140,7 @@
     <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
     <mimir.version>0.7.9</mimir.version>
     <spotbugs-maven-plugin.version>4.9.3.0</spotbugs-maven-plugin.version>
-    <spotless-maven-plugin.version>2.44.5</spotless-maven-plugin.version>
+    <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
 
     <!-- Dependency versions -->
     <assertj.version>3.27.7</assertj.version>
@@ -572,6 +572,7 @@
           <compilerArgs>
             <arg>-Xlint:all</arg>
             <arg>-XDcompilePolicy=simple</arg>
+            <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
             <arg>-Xplugin:ErrorProne</arg>
             <arg>--should-stop=ifError=FLOW</arg>
           </compilerArgs>
