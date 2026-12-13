@@ -206,7 +206,7 @@ class CycloneDxBomBuilderTest {
     static Stream<Arguments> processValidComponent() throws MalformedPackageURLException {
         org.cyclonedx.model.Component withPurl = new org.cyclonedx.model.Component();
         withPurl.setName("log4j-api");
-        withPurl.setPurl(log4jApiPurl);
+        withPurl.setPurl(log4jApiPurl.toString());
         org.cyclonedx.model.Component withoutPurl = new org.cyclonedx.model.Component();
         withoutPurl.setGroup("org.apache.logging.log4j");
         withoutPurl.setName("log4j-api");
