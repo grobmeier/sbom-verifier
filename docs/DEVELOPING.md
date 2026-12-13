@@ -31,7 +31,7 @@ This guide describes local builds and verification. See [RELEASING.md](RELEASING
 
 ## Build requirements
 
-Use JDK 21 to match CI. The source targets Java 17. Builds and plugin execution require Maven 3.9.6 or newer.
+Use JDK 21 or newer to build the plugin. The plugin targets Java 17. Builds and plugin execution require Maven 3.9.6 or newer.
 The Maven Wrapper selects Maven 3.9.9.
 Python 3 and Git are required for the release-command tests. GPG is required for artifact signing.
 

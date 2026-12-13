@@ -99,7 +99,7 @@
     <central.autoPublish>false</central.autoPublish>
     <central.waitUntil>validated</central.waitUntil>
 
-    <javaBuildVersion>17</javaBuildVersion>
+    <javaBuildVersion>21</javaBuildVersion>
     <minimumMavenVersion>3.9.6</minimumMavenVersion>
 
     <!-- Enable reproducible builds -->
