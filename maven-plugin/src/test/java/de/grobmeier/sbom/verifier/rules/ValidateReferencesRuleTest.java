@@ -359,6 +359,18 @@ class ValidateReferencesRuleTest {
         verify(checker).getResponseCode(URI_200.toURL());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"http:/reference", "https://user@example/reference"})
+    void rejectsHttpReferencesWithMissingHostOrUserInformation(String location) throws IOException {
+        HttpUrlChecker checker = mock(HttpUrlChecker.class);
+        ValidateReferencesRule rule = createRule(mock(Logger.class), checker);
+
+        assertThat(rule.validateReference(location))
+                .isEqualTo(new ValidateReferencesRule.ReferenceFinding(
+                        "HTTP reference requires a host and must omit user information.", false));
+        verify(checker, never()).getResponseCode(any(URL.class));
+    }
+
     static Stream<Arguments> checkIncludeExcludeLogic() {
         return Stream.of(
                 Arguments.of(Set.of(), Set.of(), Set.of(URI_200, URI_301, URI_401)),
