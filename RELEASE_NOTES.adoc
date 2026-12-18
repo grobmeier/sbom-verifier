@@ -18,6 +18,8 @@ limitations under the License.
 
 == 0.4.0
 
+Published to Maven Central on 18 December 2026.
+
 * Skip dependency SBOM lookups when `completeness` is the only rule. The rule still checks resolved compile and runtime dependencies in CycloneDX XML and JSON.
 * Restrict HTTP and HTTPS reference checks to the hosts listed in `trustedHosts`. An empty list prevents outbound reference requests.
 * Use Maven 3.10.3 for wrapper builds. The plugin supports Maven 3.9.6 and Java 17 or newer. Building from source requires JDK 21 or newer.
