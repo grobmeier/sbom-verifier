@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import com.sun.net.httpserver.HttpServer;
 import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.Component;
+import de.grobmeier.sbom.verifier.internal.ReportFinding;
 import de.grobmeier.sbom.verifier.rules.ValidateReferencesRule.HttpUrlChecker;
 import de.grobmeier.sbom.verifier.rules.ValidateReferencesRule.JreHttpUrlChecker;
 import de.grobmeier.sbom.verifier.support.DefaultBillOfMaterials;
@@ -40,6 +41,7 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.channels.ServerSocketChannel;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -366,9 +368,27 @@ class ValidateReferencesRuleTest {
         HttpUrlChecker checker = mock(HttpUrlChecker.class);
         ValidateReferencesRule rule = createRule(mock(Logger.class), checker);
 
-        assertThat(rule.validateReference(location))
-                .isEqualTo(new ValidateReferencesRule.ReferenceFinding(
-                        "HTTP reference requires a host and must omit user information: " + target, false));
+        var finding = rule.validateReference(location);
+        assertThat(finding.message())
+                .isEqualTo("HTTP reference requires a host and must omit user information: " + target);
+        assertThat(finding.unavailable()).isFalse();
+        assertThat(finding.code()).isEqualTo("reference_invalid");
+        verify(checker, never()).getResponseCode(any(URL.class));
+    }
+
+    @Test
+    void reportsUntrustedHostWarningWithoutUrlDetails() throws Exception {
+        var checker = mock(HttpUrlChecker.class);
+        var rule = createRule(mock(Logger.class), checker);
+        var bom =
+                createMockBillOfMaterials(Map.of("website", "https://other.example/private?token=redacted"), Map.of());
+        var findings = new ArrayList<ReportFinding>();
+
+        rule.execute(bom, findings::add);
+
+        assertThat(findings)
+                .containsExactly(
+                        new ReportFinding("reference_untrusted_host", "warning", Map.of("host", "other.example")));
         verify(checker, never()).getResponseCode(any(URL.class));
     }
 

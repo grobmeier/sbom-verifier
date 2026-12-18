@@ -18,12 +18,15 @@ package de.grobmeier.sbom.verifier.rules;
 import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.Component;
 import de.grobmeier.sbom.verifier.Component.ChecksumAlgorithm;
-import de.grobmeier.sbom.verifier.EnforcerRule;
+import de.grobmeier.sbom.verifier.internal.ReportFinding;
+import de.grobmeier.sbom.verifier.internal.ReportingRule;
 import java.io.File;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.inject.Named;
 import org.apache.commons.codec.binary.Hex;
@@ -35,12 +38,17 @@ import org.jspecify.annotations.Nullable;
  * Rules to check if the checksums present in the SBOM are correct.
  */
 @Named("checksum")
-public class ChecksumRule implements EnforcerRule {
+public class ChecksumRule implements ReportingRule {
     @Override
     public void execute(BillOfMaterials bom) throws MojoFailureException {
-        List<String> errors = new ArrayList<>(validateChecksums(bom.getComponent()));
+        execute(bom, finding -> {});
+    }
+
+    @Override
+    public void execute(BillOfMaterials bom, Consumer<ReportFinding> findings) throws MojoFailureException {
+        List<String> errors = new ArrayList<>(validateChecksums(bom.getComponent(), findings));
         for (Component dependency : bom.getDependencies()) {
-            errors.addAll(validateChecksums(dependency));
+            errors.addAll(validateChecksums(dependency, findings));
         }
 
         if (!errors.isEmpty()) {
@@ -54,19 +62,24 @@ public class ChecksumRule implements EnforcerRule {
         }
     }
 
-    private static List<String> validateChecksums(Component component) {
+    private static List<String> validateChecksums(Component component, Consumer<ReportFinding> findings) {
         // If there are no checksums, there is nothing to validate
         if (component.getChecksums().isEmpty()) {
             return List.of();
         }
         File file = component.getArtifact().getFile();
         if (file == null || !file.exists()) {
+            findings.accept(new ReportFinding("checksum_file_missing", "error", Map.of()));
             return List.of("Missing file for artifact: " + component.getArtifact());
         }
         return component.getChecksums().entrySet().stream()
                 .<String>mapMulti((entry, consumer) -> {
                     String error = validateChecksum(entry.getKey(), entry.getValue(), file);
                     if (error != null) {
+                        findings.accept(new ReportFinding(
+                                "checksum_invalid",
+                                "error",
+                                Map.of("algorithm", entry.getKey().name())));
                         consumer.accept(error);
                     }
                 })

@@ -22,9 +22,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.grobmeier.sbom.verifier.internal.MojoUtils;
 import de.grobmeier.sbom.verifier.rules.ChecksumRule;
 import de.grobmeier.sbom.verifier.rules.ValidateReferencesRule;
+import de.grobmeier.sbom.verifier.support.DefaultBillOfMaterials;
+import de.grobmeier.sbom.verifier.support.DefaultComponent;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -45,6 +48,7 @@ import org.apache.maven.artifact.handler.DefaultArtifactHandler;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionResult;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.model.Build;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.descriptor.MojoDescriptor;
@@ -163,6 +167,111 @@ class CheckMojoTest {
         mojo.execute();
         mojo.setRequireSbom(true);
         Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("No supported SBOM attached");
+    }
+
+    @Test
+    void reportsMissingAttachmentsOnlyWhenEnabled(@TempDir Path output) throws Exception {
+        CheckMojo mojo = createCheckMojo(reportProject(output));
+        Path report = output.resolve("sbom-verifier-report.json");
+        mojo.execute();
+        assertThat(report).doesNotExist();
+
+        mojo.setWriteReport(true);
+        mojo.execute();
+        ObjectMapper mapper = new ObjectMapper();
+        assertThat(mapper.readTree(report.toFile()).path("result").asText()).isEqualTo("skipped");
+
+        mojo.setRequireSbom(true);
+        Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("No supported SBOM attached");
+        var json = mapper.readTree(report.toFile());
+        assertThat(json.path("schemaVersion").asInt()).isEqualTo(1);
+        assertThat(json.path("result").asText()).isEqualTo("failed");
+        assertThat(json.path("attachments").isEmpty()).isTrue();
+        assertThat(json.at("/findings/0/code").asText()).isEqualTo("missing_sbom");
+    }
+
+    @Test
+    void reportsMalformedAttachmentWithoutExceptionText(@TempDir Path output) throws Exception {
+        MavenProject project = reportProject(output);
+        project.setArtifact(
+                new DefaultArtifact("example", "app", "1", "compile", "jar", null, new DefaultArtifactHandler("jar")));
+        var attachment = new DefaultArtifact(
+                "example", "app", "1", "compile", "xml", "cyclonedx", new DefaultArtifactHandler("xml"));
+        attachment.setFile(output.resolve("example.cyclonedx.xml").toFile());
+        project.addAttachedArtifact(attachment);
+
+        BomBuilder builder = mock(BomBuilder.class);
+        when(builder.isSupported(any())).thenReturn(true);
+        when(builder.build(eq(repoSession), any())).thenThrow(new BomBuildingException("private parser diagnostic"));
+        CheckMojo mojo = createCheckMojo(project, Set.of(builder));
+        mojo.setWriteReport(true);
+
+        Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("Failed to parse BOM artifact");
+        Path report = output.resolve("sbom-verifier-report.json");
+        var json = new ObjectMapper().readTree(report.toFile());
+        assertThat(json.path("result").asText()).isEqualTo("error");
+        assertThat(json.at("/attachments/0/file").asText()).isEqualTo("example.cyclonedx.xml");
+        assertThat(json.at("/attachments/0/findings/0/code").asText()).isEqualTo("sbom_parse_error");
+        assertThat(Files.readString(report)).doesNotContain("private parser diagnostic", output.toString());
+    }
+
+    @Test
+    void reportsReferenceWarningWithoutFailingVerification(@TempDir Path output) throws Exception {
+        MavenProject project = reportProject(output);
+        project.setArtifact(
+                new DefaultArtifact("example", "app", "1", "compile", "jar", null, new DefaultArtifactHandler("jar")));
+        project.addAttachedArtifact(new DefaultArtifact(
+                "example", "app", "1", "compile", "xml", "cyclonedx", new DefaultArtifactHandler("xml")));
+
+        Component component = DefaultComponent.newBuilder()
+                .setArtifact(new org.eclipse.aether.artifact.DefaultArtifact("example:app:1"))
+                .addExternalReference("website", "https://untrusted.example/private?token=redacted")
+                .get();
+        BillOfMaterials bom = DefaultBillOfMaterials.newBuilder()
+                .setBillOfMaterials(new org.eclipse.aether.artifact.DefaultArtifact("example:app:xml:cyclonedx:1"))
+                .setComponent(component)
+                .get();
+        BomBuilder builder = mock(BomBuilder.class);
+        when(builder.isSupported(any())).thenReturn(true);
+        when(builder.build(eq(repoSession), any())).thenReturn(bom);
+        CheckMojo mojo = createCheckMojo(project, Set.of(builder));
+        mojo.addRule(fromString("<validateReferences/>"));
+        mojo.setWriteReport(true);
+
+        mojo.execute();
+
+        String report = Files.readString(output.resolve("sbom-verifier-report.json"));
+        var json = new ObjectMapper().readTree(report);
+        var finding = json.at("/attachments/0/rules/0/findings/0");
+        assertThat(json.path("result").asText()).isEqualTo("passed");
+        assertThat(finding.path("code").asText()).isEqualTo("reference_untrusted_host");
+        assertThat(finding.path("severity").asText()).isEqualTo("warning");
+        assertThat(finding.at("/details/host").asText()).isEqualTo("untrusted.example");
+        assertThat(report).doesNotContain("/private", "token=", output.toString());
+    }
+
+    @Test
+    void reportWriteFailurePreservesVerificationFailure(@TempDir Path temp) throws Exception {
+        Path output = Files.createFile(temp.resolve("not-a-directory"));
+        CheckMojo mojo = createCheckMojo(reportProject(output));
+        mojo.setWriteReport(true);
+
+        Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("Could not write sbom-verifier-report.json");
+        mojo.setRequireSbom(true);
+        Assertions.assertThatThrownBy(mojo::execute)
+                .hasMessageContaining("No supported SBOM attached")
+                .satisfies(error -> assertThat(error.getSuppressed()).hasSize(1));
+    }
+
+    private static MavenProject reportProject(Path output) {
+        MavenProject project = new MavenProject();
+        project.setGroupId("example");
+        project.setArtifactId("app");
+        project.setVersion("1");
+        Build build = new Build();
+        build.setDirectory(output.toString());
+        project.setBuild(build);
+        return project;
     }
 
     @Test
