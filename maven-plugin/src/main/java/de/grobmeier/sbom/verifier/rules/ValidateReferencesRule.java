@@ -18,7 +18,8 @@ package de.grobmeier.sbom.verifier.rules;
 import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.Component;
 import de.grobmeier.sbom.verifier.Component.ExternalReference;
-import de.grobmeier.sbom.verifier.EnforcerRule;
+import de.grobmeier.sbom.verifier.internal.ReportFinding;
+import de.grobmeier.sbom.verifier.internal.ReportingRule;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -41,7 +43,7 @@ import org.codehaus.plexus.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
 @Named("validateReferences")
-public class ValidateReferencesRule implements EnforcerRule {
+public class ValidateReferencesRule implements ReportingRule {
 
     private static final Set<Integer> RESPONSE_CODES_AUTH =
             Set.of(HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN);
@@ -57,7 +59,7 @@ public class ValidateReferencesRule implements EnforcerRule {
     private final Map<String, Integer> skippedByHost = new HashMap<>();
     private final Map<URI, Integer> responseCodeCache = new HashMap<>();
 
-    record ReferenceFinding(String message, boolean unavailable) {}
+    record ReferenceFinding(String message, boolean unavailable, String code, Map<String, String> details) {}
 
     /**
      * If {@code true}, the rule will fail if any reference returns a `401` or `403` code.
@@ -135,18 +137,31 @@ public class ValidateReferencesRule implements EnforcerRule {
 
     @Override
     public void execute(BillOfMaterials bom) throws MojoFailureException {
+        execute(bom, finding -> {});
+    }
+
+    @Override
+    public void execute(BillOfMaterials bom, Consumer<ReportFinding> findings) throws MojoFailureException {
         skippedByHost.clear();
         List<String> errors = new ArrayList<>();
-        reportFindings(validateReferences(bom.getComponent()), true, errors);
+        reportFindings(validateReferences(bom.getComponent()), true, errors, findings);
         if (checkDependencies) {
             for (Component dependency : bom.getDependencies()) {
-                reportFindings(validateReferences(dependency), failOnDependencies, errors);
+                reportFindings(validateReferences(dependency), failOnDependencies, errors, findings);
             }
         }
-        skippedByHost.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> logger.warn("Skipped " + entry.getValue() + " external reference(s) for host "
-                        + entry.getKey() + " after " + maxFailuresPerHost + " connection failures"));
+        skippedByHost.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            logger.warn("Skipped " + entry.getValue() + " external reference(s) for host " + entry.getKey() + " after "
+                    + maxFailuresPerHost + " connection failures");
+            findings.accept(new ReportFinding(
+                    "reference_failure_limit",
+                    "warning",
+                    Map.of(
+                            "authority",
+                            entry.getKey(),
+                            "count",
+                            entry.getValue().toString())));
+        });
 
         if (!errors.isEmpty()) {
             String message = errors.stream()
@@ -157,9 +172,12 @@ public class ValidateReferencesRule implements EnforcerRule {
         }
     }
 
-    private void reportFindings(List<ReferenceFinding> findings, boolean canFail, List<String> errors) {
-        for (ReferenceFinding finding : findings) {
-            if (canFail && (!finding.unavailable() || failOnUnavailable)) {
+    private void reportFindings(
+            List<ReferenceFinding> references, boolean canFail, List<String> errors, Consumer<ReportFinding> findings) {
+        for (ReferenceFinding finding : references) {
+            boolean fails = canFail && (!finding.unavailable() || failOnUnavailable);
+            findings.accept(new ReportFinding(finding.code(), fails ? "error" : "warning", finding.details()));
+            if (fails) {
                 errors.add(finding.message());
             } else {
                 logger.warn(finding.message());
@@ -192,13 +210,20 @@ public class ValidateReferencesRule implements EnforcerRule {
             if ("http".equals(scheme) || "https".equals(scheme)) {
                 String host = uri.getHost();
                 if (host == null || uri.getRawUserInfo() != null) {
-                    String target = scheme + ":" + (host == null ? "" : "//" + host)
-                            + Objects.toString(uri.getRawPath(), "");
+                    String target =
+                            scheme + ":" + (host == null ? "" : "//" + host) + Objects.toString(uri.getRawPath(), "");
                     return new ReferenceFinding(
-                            "HTTP reference requires a host and must omit user information: " + target, false);
+                            "HTTP reference requires a host and must omit user information: " + target,
+                            false,
+                            "reference_invalid",
+                            host == null ? Map.of() : Map.of("host", host));
                 }
                 if (trustedHosts.stream().noneMatch(host::equalsIgnoreCase)) {
-                    return new ReferenceFinding("Skipped external reference to an untrusted host: " + host, true);
+                    return new ReferenceFinding(
+                            "Skipped external reference to an untrusted host: " + host,
+                            true,
+                            "reference_untrusted_host",
+                            Map.of("host", host));
                 }
                 URL url = uri.toURL();
                 // 1. Skip if error limit exceeded
@@ -221,20 +246,32 @@ public class ValidateReferencesRule implements EnforcerRule {
                             || (!failOnRedirect && RESPONSE_CODES_REDIRECT.contains(responseCode))) {
                         return null;
                     }
+                    Map<String, String> details = Map.of("host", host, "status", responseCode.toString());
                     if (responseCode == 429 || (responseCode >= 500 && responseCode <= 599)) {
                         return new ReferenceFinding(
-                                "Unavailable external reference (" + responseCode + "): " + location, true);
+                                "Unavailable external reference (" + responseCode + "): " + location,
+                                true,
+                                "reference_unavailable",
+                                details);
                     }
-                    return new ReferenceFinding("Broken external reference (" + responseCode + "): " + location, false);
+                    return new ReferenceFinding(
+                            "Broken external reference (" + responseCode + "): " + location,
+                            false,
+                            "reference_broken",
+                            details);
                 } catch (IOException e) {
                     failureCountByHost.merge(url.getAuthority(), 1, Integer::sum);
                     return new ReferenceFinding(
-                            "Unavailable external reference (connection failed): " + location, true);
+                            "Unavailable external reference (connection failed): " + location,
+                            true,
+                            "reference_connection_failure",
+                            Map.of("host", host));
                 }
             }
             return null;
         } catch (URISyntaxException | MalformedURLException e) {
-            return new ReferenceFinding("Reference location is not a valid URI: " + location, false);
+            return new ReferenceFinding(
+                    "Reference location is not a valid URI: " + location, false, "reference_invalid", Map.of());
         }
     }
 

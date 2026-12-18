@@ -79,6 +79,31 @@ If you use external reference checks, configure `trustedHosts` as shown in link:
 
 If the module skips deployment, set CycloneDX's `skipNotDeployed` to `false` to generate its SBOM.
 
+== JSON verification report
+
+In a source build, set `<writeReport>true</writeReport>` in the `check` goal configuration to enable reporting. Each module that runs the goal writes `sbom-verifier-report.json` to `${project.build.directory}` after verification. A second invocation in the same module replaces the file.
+
+The report has `schemaVersion: 1`, the module coordinates, and a `result` of `passed`, `failed`, `error`, or `skipped`.
+It lists each attachment and rule that the goal attempted. Findings include a code, severity, and details.
+A completeness finding with code `missing_dependency` gives the artifact coordinates and Maven scope.
+
+The goal stops at the first verification failure. It attempts to write the report before returning that failure to Maven.
+If the report write also fails, Maven keeps the original verification failure and logs a warning about the write.
+If the report write is the only failure, Maven reports an execution error. This also applies if verification skips an optional SBOM.
+A module that Maven skips after an earlier failure does not write a report for that build.
+
+Add an artifact upload step after the Maven build in GitHub Actions to retain reports from successful and failed checks.
+
+[source,yaml]
+----
+- name: Upload SBOM verification reports
+  if: always()
+  uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+  with:
+    name: sbom-verification-reports
+    path: '**/target/sbom-verifier-report.json'
+----
+
 == Scope
 
 Completeness compares the Maven dependency graph with the SBOM. It does not inspect packaged or shaded archive contents, assess vulnerabilities, or establish CRA conformity.

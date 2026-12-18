@@ -16,13 +16,19 @@
 package de.grobmeier.sbom.verifier;
 
 import de.grobmeier.sbom.verifier.internal.Artifacts;
+import de.grobmeier.sbom.verifier.internal.ReportFinding;
+import de.grobmeier.sbom.verifier.internal.ReportingRule;
+import de.grobmeier.sbom.verifier.rules.ChecksumRule;
 import de.grobmeier.sbom.verifier.rules.CompletenessRule;
+import de.grobmeier.sbom.verifier.rules.ValidateReferencesRule;
 import de.grobmeier.sbom.verifier.support.DefaultBomBuilderRequest;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -52,6 +58,7 @@ import org.eclipse.aether.repository.LocalRepositoryManager;
 import org.eclipse.aether.repository.NoLocalRepositoryManagerException;
 import org.eclipse.aether.repository.RepositoryPolicy;
 import org.eclipse.aether.spi.localrepo.LocalRepositoryManagerFactory;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Performs a configurable set of checks on the SBOMs attached to the build.
@@ -65,6 +72,9 @@ import org.eclipse.aether.spi.localrepo.LocalRepositoryManagerFactory;
         requiresDependencyResolution = org.apache.maven.plugins.annotations.ResolutionScope.COMPILE_PLUS_RUNTIME)
 public class CheckMojo extends AbstractMojo {
 
+    private static final Set<Class<?>> REPORTING_RULES =
+            Set.of(CompletenessRule.class, ChecksumRule.class, ValidateReferencesRule.class);
+
     /**
      * If set to {@code true}, the contents of the per-user local Maven repository are ignored
      * and a per-Maven module local Maven repository is used instead.
@@ -75,6 +85,10 @@ public class CheckMojo extends AbstractMojo {
     /** Fail when the current module has no attached supported SBOM. */
     @Parameter(defaultValue = "false")
     private boolean requireSbom;
+
+    /** Write the JSON verification report to the module build directory. */
+    @Parameter(defaultValue = "false")
+    private boolean writeReport;
 
     /**
      * Configuration of the rules to execute.
@@ -152,23 +166,62 @@ public class CheckMojo extends AbstractMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
-        List<? extends EnforcerRule> rules = createEnforcerRules();
-
-        boolean checked = false;
-        for (Artifact artifact : project.getAttachedArtifacts()) {
-            checked |= checkArtifact(artifact, rules);
+        if (!writeReport) {
+            checkAttachments(null);
+            return;
         }
-        if (requireSbom && !checked) {
-            throw new MojoFailureException("No supported SBOM attached to " + project.getId()
-                    + "; generate and attach a CycloneDX XML or JSON SBOM with classifier cyclonedx before check.");
+
+        VerificationReport report = new VerificationReport(project);
+        try {
+            report.finish(checkAttachments(report) ? "passed" : "skipped");
+        } catch (MojoFailureException | MojoExecutionException | RuntimeException e) {
+            report.finish(e instanceof MojoFailureException ? "failed" : "error");
+            try {
+                writeReport(report);
+            } catch (MojoExecutionException reportFailure) {
+                e.addSuppressed(reportFailure);
+                getLog().warn(reportFailure.getMessage());
+            }
+            throw e;
+        }
+        writeReport(report);
+    }
+
+    private void writeReport(VerificationReport report) throws MojoExecutionException {
+        try {
+            report.write(Path.of(project.getBuild().getDirectory()));
+        } catch (IOException | RuntimeException e) {
+            throw new MojoExecutionException("Could not write sbom-verifier-report.json.", e);
         }
     }
 
-    private boolean checkArtifact(Artifact bomArtifact, List<? extends EnforcerRule> rules)
+    private boolean checkAttachments(@Nullable VerificationReport report)
+            throws MojoExecutionException, MojoFailureException {
+        List<? extends EnforcerRule> enforcerRules = createEnforcerRules();
+
+        boolean checked = false;
+        for (Artifact artifact : project.getAttachedArtifacts()) {
+            checked |= checkArtifact(artifact, enforcerRules, report);
+        }
+        if (requireSbom && !checked) {
+            if (report != null) {
+                report.addFinding(new ReportFinding("missing_sbom", "error", Map.of()));
+            }
+            throw new MojoFailureException("No supported SBOM attached to " + project.getId()
+                    + "; generate and attach a CycloneDX XML or JSON SBOM with classifier cyclonedx before check.");
+        }
+        return checked;
+    }
+
+    private boolean checkArtifact(
+            Artifact bomArtifact, List<? extends EnforcerRule> enforcerRules, @Nullable VerificationReport report)
             throws MojoExecutionException, MojoFailureException {
         org.eclipse.aether.artifact.Artifact mainBillOfMaterials = Artifacts.toArtifact(bomArtifact);
         for (BomBuilder bomBuilder : bomBuilders) {
             if (bomBuilder.isSupported(mainBillOfMaterials)) {
+                if (report != null) {
+                    report.startAttachment(bomArtifact);
+                }
                 try {
                     RepositorySystemSession effectiveRepoSession = usePrivateLocalRepo
                             ? new CustomLocalRepositorySystemSession(repoSession, createLocalRepositoryManager())
@@ -182,22 +235,49 @@ public class CheckMojo extends AbstractMojo {
                     BomBuilderRequest request = DefaultBomBuilderRequest.newBuilder()
                             .setArtifact(artifact)
                             .setMainBillOfMaterials(mainBillOfMaterials)
-                            .setResolveDependencySboms(rules.size() != 1
+                            .setResolveDependencySboms(enforcerRules.size() != 1
                                     || !CompletenessRule.class.equals(
-                                            rules.get(0).getClass()))
+                                            enforcerRules.get(0).getClass()))
                             .get();
 
                     BillOfMaterials billOfMaterials = bomBuilder.build(effectiveRepoSession, request);
-                    for (EnforcerRule rule : rules) {
-                        rule.execute(billOfMaterials);
+                    executeRules(billOfMaterials, enforcerRules, report);
+                    if (report != null) {
+                        report.finishAttachment();
                     }
                 } catch (BomBuildingException e) {
+                    if (report != null) {
+                        report.addFinding(new ReportFinding("sbom_parse_error", "error", Map.of()));
+                        report.finish("error");
+                    }
                     throw new MojoFailureException("Failed to parse BOM artifact " + mainBillOfMaterials, e);
                 }
                 return true;
             }
         }
         return false;
+    }
+
+    private void executeRules(
+            BillOfMaterials bom, List<? extends EnforcerRule> enforcerRules, @Nullable VerificationReport report)
+            throws MojoFailureException {
+        PlexusConfiguration[] configurations = rules.getChildren();
+        for (int i = 0; i < enforcerRules.size(); i++) {
+            EnforcerRule rule = enforcerRules.get(i);
+            if (report == null) {
+                rule.execute(bom);
+                continue;
+            }
+
+            report.startRule(configurations[i].getName());
+            // Use the original entry point for third-party rules, including subclasses of built-in rules.
+            if (REPORTING_RULES.contains(rule.getClass()) && rule instanceof ReportingRule reportingRule) {
+                reportingRule.execute(bom, report::addFinding);
+            } else {
+                rule.execute(bom);
+            }
+            report.finishRule();
+        }
     }
 
     private LocalRepositoryManager createLocalRepositoryManager() throws MojoExecutionException {
@@ -234,6 +314,10 @@ public class CheckMojo extends AbstractMojo {
             }
         }
         return enforcerRules;
+    }
+
+    void setWriteReport(boolean writeReport) {
+        this.writeReport = writeReport;
     }
 
     public void setRequireSbom(boolean requireSbom) {

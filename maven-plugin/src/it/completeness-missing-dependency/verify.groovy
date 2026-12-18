@@ -15,3 +15,9 @@
  */
 
 assert new File(basedir, "build.log").text.contains("Missing dependency: org.apache.commons:commons-lang3:jar::3.20.0")
+
+def report = new groovy.json.JsonSlurper().parse(new File(basedir, "target/sbom-verifier-report.json"))
+assert report.result == "failed"
+assert report.attachments*.format == ["json"]
+assert report.attachments[0].rules[0].findings == [[
+    code: "missing_dependency", severity: "error", details: [artifact: "org.apache.commons:commons-lang3:jar::3.20.0", scope: "compile"]]]
