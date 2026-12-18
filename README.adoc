@@ -36,7 +36,7 @@ See link:RELEASE_NOTES.adoc[the release notes] for release details.
 
 == Configure your Maven project
 
-Add both plugins under `<build><plugins>` in each module you want to check. CycloneDX attaches the SBOM during `package`; SBOM Verifier checks it during `verify`.
+Add both plugins under `<build><plugins>` in each module you want to check. CycloneDX attaches the SBOM during `package`. SBOM Verifier checks it during `verify`.
 
 [source,xml]
 ----
@@ -65,11 +65,6 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
         <requireSbom>true</requireSbom>
         <rules>
           <completeness/>
-          <checksum/>
-          <validateReferences>
-            <failOnDependencies>false</failOnDependencies>
-            <failOnUnavailable>false</failOnUnavailable>
-          </validateReferences>
         </rules>
       </configuration>
     </execution>
@@ -77,7 +72,12 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
 </plugin>
 ----
 
-Run `mvn verify` in your project. If the module skips deployment, set CycloneDX's `skipNotDeployed` to `false` to generate its SBOM.
+Run `mvn verify` in your project. The build fails if the module has no supported attached SBOM or if the SBOM omits a resolved compile or runtime dependency.
+For a source build, install the plugin locally and use the version in the root POM. See link:docs/DEVELOPING.md[the developer setup guide].
+
+If you use external reference checks with the 0.4.0 source, configure `trustedHosts` as shown in link:RELEASE_NOTES.adoc[the release notes].
+
+If the module skips deployment, set CycloneDX's `skipNotDeployed` to `false` to generate its SBOM.
 
 == Scope
 

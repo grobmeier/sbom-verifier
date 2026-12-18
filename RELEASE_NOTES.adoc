@@ -16,6 +16,27 @@ limitations under the License.
 
 = SBOM Verifier release notes
 
+== 0.4.0
+
+* Skip dependency SBOM lookups when `completeness` is the only rule. The rule still checks resolved compile and runtime dependencies in CycloneDX XML and JSON.
+* Restrict HTTP and HTTPS reference checks to the hosts listed in `trustedHosts`. An empty list prevents outbound reference requests.
+* Use Maven 3.10.3 for wrapper builds. The plugin supports Maven 3.9.6 and Java 17 or newer. Building from source requires JDK 21 or newer.
+
+=== Migrate external reference checks
+
+If your build uses `validateReferences`, add each trusted hostname to the rule configuration.
+
+[source,xml]
+----
+<validateReferences>
+  <trustedHosts>
+    <trustedHost>example.org</trustedHost>
+  </trustedHosts>
+</validateReferences>
+----
+
+Host names must match exactly, regardless of case. The rule reports references to other hosts as unavailable. The `failOnUnavailable` and `failOnDependencies` settings control whether these findings fail the build.
+
 == 0.3.1
 
 Published to Maven Central on 24 November 2026.
