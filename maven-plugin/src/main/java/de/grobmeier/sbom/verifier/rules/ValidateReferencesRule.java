@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -191,8 +192,10 @@ public class ValidateReferencesRule implements EnforcerRule {
             if ("http".equals(scheme) || "https".equals(scheme)) {
                 String host = uri.getHost();
                 if (host == null || uri.getRawUserInfo() != null) {
+                    String target = scheme + ":" + (host == null ? "" : "//" + host)
+                            + Objects.toString(uri.getRawPath(), "");
                     return new ReferenceFinding(
-                            "HTTP reference requires a host and must omit user information.", false);
+                            "HTTP reference requires a host and must omit user information: " + target, false);
                 }
                 if (trustedHosts.stream().noneMatch(host::equalsIgnoreCase)) {
                     return new ReferenceFinding("Skipped external reference to an untrusted host: " + host, true);

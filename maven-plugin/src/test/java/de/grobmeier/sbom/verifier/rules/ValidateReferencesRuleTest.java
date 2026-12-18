@@ -51,6 +51,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -360,14 +361,14 @@ class ValidateReferencesRuleTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"http:/reference", "https://user@example/reference"})
-    void rejectsHttpReferencesWithMissingHostOrUserInformation(String location) throws IOException {
+    @CsvSource({"http:/reference,http:/reference", "https://user@example/reference?query,https://example/reference"})
+    void rejectsHttpReferencesWithMissingHostOrUserInformation(String location, String target) throws IOException {
         HttpUrlChecker checker = mock(HttpUrlChecker.class);
         ValidateReferencesRule rule = createRule(mock(Logger.class), checker);
 
         assertThat(rule.validateReference(location))
                 .isEqualTo(new ValidateReferencesRule.ReferenceFinding(
-                        "HTTP reference requires a host and must omit user information.", false));
+                        "HTTP reference requires a host and must omit user information: " + target, false));
         verify(checker, never()).getResponseCode(any(URL.class));
     }
 
