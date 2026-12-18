@@ -50,15 +50,12 @@ class ChecksumRuleTest {
     }
 
     /**
-     * Tests any IO exception during the computation of the checksum.
-     * <p>
-     *     {@code FileNotFoundException} is the easiest to trigger, but can not be triggered from the {@link ChecksumRule#execute} method.
-     * </p>
+     * Tests how checksum calculation reports a file that cannot be opened.
      */
     @Test
     void validateChecksum_errorHandling() {
         assertThat(ChecksumRule.validateChecksum(ChecksumAlgorithm.MD5, "abcdef", nonExistentArtifact))
-                .contains("FileNotFoundException");
+                .startsWith("Failed to calculate checksum for file " + nonExistentArtifact);
     }
 
     static Stream<Arguments> execute_works() {
