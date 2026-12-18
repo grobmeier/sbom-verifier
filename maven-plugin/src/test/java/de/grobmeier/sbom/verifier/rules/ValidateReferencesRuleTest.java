@@ -51,6 +51,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -144,7 +145,7 @@ class ValidateReferencesRuleTest {
             boolean failOnRedirect, boolean failOnAuth, String location, boolean failure) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         rule.setFailOnRedirect(failOnRedirect);
         rule.setFailOnAuth(failOnAuth);
 
@@ -168,7 +169,7 @@ class ValidateReferencesRuleTest {
     void validateReference_failedConnection(String location, String errorMessage) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
 
         ValidateReferencesRule.ReferenceFinding finding = rule.validateReference(location);
         assertThat(finding).as("finding").isNotNull();
@@ -181,7 +182,7 @@ class ValidateReferencesRuleTest {
     void validateReference_failureCount(@Nullable Integer maxFailuresPerHost) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         if (maxFailuresPerHost != null) {
             rule.setMaxFailuresPerHost(maxFailuresPerHost);
         }
@@ -201,7 +202,7 @@ class ValidateReferencesRuleTest {
     void validateReference_caching() throws Exception {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
 
         rule.validateReference(URI_301.toASCIIString());
         verify(urlChecker, times(1)).getResponseCode(URI_301.toURL());
@@ -224,7 +225,7 @@ class ValidateReferencesRuleTest {
     void failOnDependencies(boolean checkDependencies, boolean failOnDependencies) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         rule.setCheckDependencies(checkDependencies);
         rule.setFailOnDependencies(failOnDependencies);
         // Create BOM
@@ -251,7 +252,7 @@ class ValidateReferencesRuleTest {
     void failsOnMainComponent(URI uri, boolean failure) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         // Create BOM
         BillOfMaterials bom = createMockBillOfMaterials(Map.of("website", uri.toASCIIString()), Map.of());
 
@@ -265,11 +266,13 @@ class ValidateReferencesRuleTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"https://example/429", "https://example/500", "https://example/503", "https://example/exception"})
+    @ValueSource(
+            strings = {"https://example/429", "https://example/500", "https://example/503", "https://example/exception"
+            })
     void unavailableReferencesWarnByDefault(String location) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         BillOfMaterials bom = createMockBillOfMaterials(Map.of("website", location), Map.of());
 
         assertDoesNotThrow(() -> rule.execute(bom));
@@ -277,10 +280,12 @@ class ValidateReferencesRuleTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"https://example/429", "https://example/500", "https://example/503", "https://example/exception"})
+    @ValueSource(
+            strings = {"https://example/429", "https://example/500", "https://example/503", "https://example/exception"
+            })
     void unavailableReferencesFailInStrictMode(String location) throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
-        ValidateReferencesRule rule = new ValidateReferencesRule(mock(Logger.class), urlChecker);
+        ValidateReferencesRule rule = createRule(mock(Logger.class), urlChecker);
         rule.setFailOnUnavailable(true);
         BillOfMaterials bom = createMockBillOfMaterials(Map.of("website", location), Map.of());
 
@@ -293,7 +298,7 @@ class ValidateReferencesRuleTest {
     @Test
     void unavailableDependencyStillFollowsFailOnDependencies() throws IOException {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
-        ValidateReferencesRule rule = new ValidateReferencesRule(mock(Logger.class), urlChecker);
+        ValidateReferencesRule rule = createRule(mock(Logger.class), urlChecker);
         rule.setFailOnUnavailable(true);
         BillOfMaterials bom = createMockBillOfMaterials(Map.of(), Map.of("website", URI_503.toASCIIString()));
 
@@ -306,8 +311,9 @@ class ValidateReferencesRuleTest {
 
     @Test
     void status408RemainsBroken() throws IOException {
-        ValidateReferencesRule rule = new ValidateReferencesRule(mock(Logger.class), createMockHttpUrlChecker());
-        assertThat(rule.validateReference(URI_408.toASCIIString()).unavailable()).isFalse();
+        ValidateReferencesRule rule = createRule(mock(Logger.class), createMockHttpUrlChecker());
+        assertThat(rule.validateReference(URI_408.toASCIIString()).unavailable())
+                .isFalse();
     }
 
     @Test
@@ -315,13 +321,55 @@ class ValidateReferencesRuleTest {
         HttpUrlChecker urlChecker = mock(HttpUrlChecker.class);
         when(urlChecker.getResponseCode(any(URL.class))).thenThrow(new IOException("Test failure"));
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         BillOfMaterials bom = createMockBillOfMaterials(
-                Map.of("one", "https://example/1", "two", "https://example/2", "three", "https://example/3", "four", "https://example/4"),
+                Map.of(
+                        "one",
+                        "https://example/1",
+                        "two",
+                        "https://example/2",
+                        "three",
+                        "https://example/3",
+                        "four",
+                        "https://example/4"),
                 Map.of());
 
         assertDoesNotThrow(() -> rule.execute(bom));
         verify(logger).warn("Skipped 1 external reference(s) for host example after 3 connection failures");
+    }
+
+    private static ValidateReferencesRule createRule(Logger logger, HttpUrlChecker checker) {
+        ValidateReferencesRule rule = new ValidateReferencesRule(logger, checker);
+        rule.setTrustedHosts(Set.of("example"));
+        return rule;
+    }
+
+    @Test
+    void skipsUntrustedReferenceHosts() throws IOException {
+        HttpUrlChecker checker = mock(HttpUrlChecker.class);
+        ValidateReferencesRule rule = new ValidateReferencesRule(mock(Logger.class), checker);
+        assertThat(rule.validateReference(URI_200.toString()).unavailable()).isTrue();
+
+        rule.setTrustedHosts(Set.of("EXAMPLE"));
+        assertThat(rule.validateReference("https://other.example/reference").unavailable())
+                .isTrue();
+        verify(checker, never()).getResponseCode(any(URL.class));
+
+        when(checker.getResponseCode(URI_200.toURL())).thenReturn(HttpURLConnection.HTTP_OK);
+        assertThat(rule.validateReference(URI_200.toString())).isNull();
+        verify(checker).getResponseCode(URI_200.toURL());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"http:/reference,http:/reference", "https://user@example/reference?query,https://example/reference"})
+    void rejectsHttpReferencesWithMissingHostOrUserInformation(String location, String target) throws IOException {
+        HttpUrlChecker checker = mock(HttpUrlChecker.class);
+        ValidateReferencesRule rule = createRule(mock(Logger.class), checker);
+
+        assertThat(rule.validateReference(location))
+                .isEqualTo(new ValidateReferencesRule.ReferenceFinding(
+                        "HTTP reference requires a host and must omit user information: " + target, false));
+        verify(checker, never()).getResponseCode(any(URL.class));
     }
 
     static Stream<Arguments> checkIncludeExcludeLogic() {
@@ -337,7 +385,7 @@ class ValidateReferencesRuleTest {
             throws Exception {
         HttpUrlChecker urlChecker = createMockHttpUrlChecker();
         Logger logger = mock(Logger.class);
-        ValidateReferencesRule rule = new ValidateReferencesRule(logger, urlChecker);
+        ValidateReferencesRule rule = createRule(logger, urlChecker);
         rule.setIncludes(includes);
         rule.setExcludes(excludes);
         rule.setCheckDependencies(false);

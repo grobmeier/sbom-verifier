@@ -19,6 +19,8 @@
   <rules>
     <!-- Verify links of external references -->
     <validateReferences>
+      <!-- Set the hosts that this build trusts. Empty means no HTTP requests. -->
+      <trustedHosts/>
       <!-- Check also links in dependency components -->
       <checkDependencies>true</checkDependencies>
       <!-- Warn instead of failing if external references of dependencies are broken -->

@@ -79,15 +79,14 @@ xref:rules.adoc#checksum[<checksum>].
 [#validateReferences]
 == Verify links to external references
 
-To ensure that all the links included in the SBOM point to existing resources use:
+To check external links, add a `trustedHost` entry for each trusted hostname under `trustedHosts`.
 
 [source,xml]
 ----
 include::examples/validateReferences.xml[tags=!license]
 ----
 
-All the configuration attributes are optional.
-The values above are the default values.
+The example shows the default values. An empty `trustedHosts` list prevents all reference requests.
 
 For the configuration details see
 xref:rules.adoc#validate-references[<validateReferences>].

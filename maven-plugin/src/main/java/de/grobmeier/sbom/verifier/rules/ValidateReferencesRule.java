@@ -19,6 +19,7 @@ import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.Component;
 import de.grobmeier.sbom.verifier.Component.ExternalReference;
 import de.grobmeier.sbom.verifier.EnforcerRule;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
@@ -30,6 +31,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -85,6 +87,8 @@ public class ValidateReferencesRule implements EnforcerRule {
      * Dependency findings still follow failOnDependencies.
      */
     private boolean failOnUnavailable = false;
+
+    private Set<String> trustedHosts = Set.of();
 
     /**
      * Maximum number of IO errors for each HTTP domain.
@@ -186,6 +190,16 @@ public class ValidateReferencesRule implements EnforcerRule {
             URI uri = new URI(location);
             String scheme = uri.getScheme();
             if ("http".equals(scheme) || "https".equals(scheme)) {
+                String host = uri.getHost();
+                if (host == null || uri.getRawUserInfo() != null) {
+                    String target = scheme + ":" + (host == null ? "" : "//" + host)
+                            + Objects.toString(uri.getRawPath(), "");
+                    return new ReferenceFinding(
+                            "HTTP reference requires a host and must omit user information: " + target, false);
+                }
+                if (trustedHosts.stream().noneMatch(host::equalsIgnoreCase)) {
+                    return new ReferenceFinding("Skipped external reference to an untrusted host: " + host, true);
+                }
                 URL url = uri.toURL();
                 // 1. Skip if error limit exceeded
                 Integer failureCount = failureCountByHost.get(url.getAuthority());
@@ -208,19 +222,28 @@ public class ValidateReferencesRule implements EnforcerRule {
                         return null;
                     }
                     if (responseCode == 429 || (responseCode >= 500 && responseCode <= 599)) {
-                        return new ReferenceFinding("Unavailable external reference (" + responseCode + "): "
-                                + location, true);
+                        return new ReferenceFinding(
+                                "Unavailable external reference (" + responseCode + "): " + location, true);
                     }
                     return new ReferenceFinding("Broken external reference (" + responseCode + "): " + location, false);
                 } catch (IOException e) {
                     failureCountByHost.merge(url.getAuthority(), 1, Integer::sum);
-                    return new ReferenceFinding("Unavailable external reference (connection failed): " + location, true);
+                    return new ReferenceFinding(
+                            "Unavailable external reference (connection failed): " + location, true);
                 }
             }
             return null;
         } catch (URISyntaxException | MalformedURLException e) {
             return new ReferenceFinding("Reference location is not a valid URI: " + location, false);
         }
+    }
+
+    public Set<String> getTrustedHosts() {
+        return trustedHosts;
+    }
+
+    public void setTrustedHosts(Set<String> trustedHosts) {
+        this.trustedHosts = Set.copyOf(trustedHosts);
     }
 
     public boolean isCheckDependencies() {
@@ -337,6 +360,10 @@ public class ValidateReferencesRule implements EnforcerRule {
         }
 
         @Override
+        @SuppressFBWarnings(
+                value = "URLCONNECTION_SSRF_FD",
+                justification =
+                        "The rule permits only build-configured hosts, and this request does not follow redirects.")
         public int getResponseCode(URL url) throws IOException {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             try {

@@ -40,7 +40,10 @@ See xref:usage.adoc#checksum[Verify dependency checksums] for a usage example.
 
 **Description:**
 
-The `validateReferences` rule checks the URLs contained in your SBOM file to look for broken links.
+The `validateReferences` rule checks HTTP and HTTPS links to hosts named in the Maven build configuration.
+Add each trusted hostname as a `trustedHost` entry under `trustedHosts`. Host names match exactly and ignore case.
+An empty list prevents all reference requests. The rule skips other hosts and reports them as unavailable.
+Trust each configured host's DNS and network destination. The rule permits any port on a trusted host and does not follow redirects.
 
 **Example:**
 
@@ -73,7 +76,7 @@ Otherwise, the finding is logged. +
 | `boolean`
 | `0.3.0`
 |
-If `true`, HTTP 429, HTTP 5xx, and connection failures can fail the build. +
+If `true`, HTTP 429, HTTP 5xx, connection failures, and skipped untrusted hosts can fail the build. +
 The `failOnDependencies` setting still applies to dependency components. +
 **Default**: `false`
 
