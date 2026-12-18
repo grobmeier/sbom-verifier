@@ -1,5 +1,5 @@
 ////
-// Copyright © 2025 Christian Grobmeier, Piotr P. Karwasz
+// Copyright © 2025-2026 Christian Grobmeier, Piotr P. Karwasz
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ Check the CycloneDX SBOM attached to a Maven build before publication.
 
 * `completeness`: check project identity and coverage of resolved compile/runtime dependencies, including transitive dependencies. Provided, test, and system scopes are excluded. Extra components are allowed.
 * `checksum`: verify checksums recorded in the SBOM against dependency artifacts.
-* `validateReferences`: check external URLs. HTTP 429, HTTP 5xx, and connection failures warn by default. Set `failOnUnavailable=true` to fail on unavailable references. Dependency findings also require `failOnDependencies=true`.
+* `validateReferences`: check external URLs on hosts listed in `trustedHosts`. HTTP 429, HTTP 5xx, and connection failures warn by default. Set `failOnUnavailable=true` to fail on unavailable references. Dependency findings also require `failOnDependencies=true`.
 
 The `check` goal runs in `verify`. Set `requireSbom=true` to fail when no supported SBOM is attached. The default is `false`.
 
@@ -30,7 +30,7 @@ See link:maven-plugin/src/site/asciidoc/rules.adoc[the current rule reference].
 
 == Published release
 
-Version `0.3.1` is available from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/0.3.1/[Maven Central]. It checks dependency coverage and reports the Maven version requirement before rule loading. Maven downloads the plugin when you use the configuration below. No local source installation is required.
+Version `0.4.0` is available from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/0.4.0/[Maven Central]. It checks dependency coverage and reports the Maven version requirement before rule loading. Maven downloads the plugin when you use the configuration below. No local source installation is required.
 
 See link:RELEASE_NOTES.adoc[the release notes] for release details.
 
@@ -55,7 +55,7 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
 <plugin>
   <groupId>de.grobmeier</groupId>
   <artifactId>sbom-verifier-maven-plugin</artifactId>
-  <version>0.3.1</version>
+  <version>0.4.0</version>
   <executions>
     <execution>
       <id>check-sbom</id>
@@ -75,7 +75,7 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
 Run `mvn verify` in your project. The build fails if the module has no supported attached SBOM or if the SBOM omits a resolved compile or runtime dependency.
 For a source build, install the plugin locally and use the version in the root POM. See link:docs/DEVELOPING.md[the developer setup guide].
 
-If you use external reference checks with the 0.4.0 source, configure `trustedHosts` as shown in link:RELEASE_NOTES.adoc[the release notes].
+If you use external reference checks, configure `trustedHosts` as shown in link:RELEASE_NOTES.adoc[the release notes].
 
 If the module skips deployment, set CycloneDX's `skipNotDeployed` to `false` to generate its SBOM.
 
@@ -92,7 +92,7 @@ It declares the Maven minimum in the plugin POM. Older Maven versions stop befor
 
 [source,text]
 ----
-The plugin de.grobmeier:sbom-verifier-maven-plugin:0.3.1 requires Maven version 3.9.6
+The plugin de.grobmeier:sbom-verifier-maven-plugin:0.4.0 requires Maven version 3.9.6
 ----
 
 Run `mvn --version` to check your installation. Upgrade Maven if it is older than `3.9.6`.
