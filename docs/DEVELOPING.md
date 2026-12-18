@@ -32,7 +32,7 @@ This guide describes local builds and verification. See [RELEASING.md](RELEASING
 ## Build requirements
 
 Use JDK 21 to match CI. The source targets Java 17. Builds and plugin execution require Maven 3.9.6 or newer.
-The Maven Wrapper selects Maven 3.10.0.
+The Maven Wrapper selects Maven 3.10.3.
 Python 3 and Git are required for the release-command tests. GPG is required for artifact signing.
 
 Run verification from the repository root:
@@ -54,7 +54,7 @@ The `revision` property in `pom.xml` defines the source version. The `install` g
 
 The Maven runtime workflow tests the installed plugin POM and descriptor. Both must declare Maven 3.9.6 as the minimum.
 Maven 3.8.7 and 3.9.5 must reject the plugin before rule loading. Maven 3.9.6 must execute the configured rule.
-The workflow also runs all Maven integration builds with Maven 3.9.6. The standard build uses the Maven 3.10.0 wrapper.
+The workflow also runs all Maven integration builds with Maven 3.9.6. The standard build uses the Maven 3.10.3 wrapper.
 
 To repeat a runtime check, install the source build first. Replace `MAVEN_HOME` with the distribution directory:
 
