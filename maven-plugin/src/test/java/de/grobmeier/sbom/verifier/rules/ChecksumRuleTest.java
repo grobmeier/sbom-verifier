@@ -22,10 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.Component;
 import de.grobmeier.sbom.verifier.Component.ChecksumAlgorithm;
+import de.grobmeier.sbom.verifier.internal.ReportFinding;
 import de.grobmeier.sbom.verifier.support.DefaultBillOfMaterials;
 import de.grobmeier.sbom.verifier.support.DefaultComponent;
 import java.io.File;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -61,40 +63,48 @@ class ChecksumRuleTest {
     static Stream<Arguments> execute_works() {
         return Stream.of(
                 // No checksums, no errors, even if the file does not exist
-                Arguments.of(createMockBillOfMaterials(Map.of(), nonExistentArtifact), null),
+                Arguments.of(createMockBillOfMaterials(Map.of(), nonExistentArtifact), null, null),
                 // Artifact file is `null`
                 Arguments.of(
                         createMockBillOfMaterials(Map.of(ChecksumAlgorithm.SHA_256, SHA_256_VALUE), null),
-                        "Missing file"),
+                        "Missing file",
+                        new ReportFinding("checksum_file_missing", "error", Map.of())),
                 // Artifact file is missing
                 Arguments.of(
                         createMockBillOfMaterials(
                                 Map.of(ChecksumAlgorithm.SHA_256, SHA_256_VALUE), nonExistentArtifact),
-                        "Missing file"),
+                        "Missing file",
+                        new ReportFinding("checksum_file_missing", "error", Map.of())),
                 // Unsupported algorithm: the JRE does not support BLAKE yet
                 Arguments.of(
                         createMockBillOfMaterials(Map.of(ChecksumAlgorithm.BLAKE3, "abcdef"), mockArtifact),
-                        "BLAKE3-256 is not supported"),
+                        "BLAKE3-256 is not supported",
+                        new ReportFinding("checksum_invalid", "error", Map.of("algorithm", "BLAKE3"))),
                 // Existing file with wrong checksum
                 Arguments.of(
                         createMockBillOfMaterials(Map.of(ChecksumAlgorithm.SHA_256, "abcdef"), mockArtifact),
-                        "Invalid SHA_256 checksum"),
+                        "Invalid SHA_256 checksum",
+                        new ReportFinding("checksum_invalid", "error", Map.of("algorithm", "SHA_256"))),
                 // Existing file with correct checksum
                 Arguments.of(
                         createMockBillOfMaterials(Map.of(ChecksumAlgorithm.SHA_256, SHA_256_VALUE), mockArtifact),
+                        null,
                         null));
     }
 
     @ParameterizedTest
     @MethodSource
-    void execute_works(BillOfMaterials bom, @Nullable String errorMessage) {
+    void execute_works(BillOfMaterials bom, @Nullable String errorMessage, @Nullable ReportFinding expectedFinding) {
         ChecksumRule rule = new ChecksumRule();
+        var findings = new ArrayList<ReportFinding>();
         if (errorMessage != null) {
-            assertThatThrownBy(() -> rule.execute(bom))
+            assertThatThrownBy(() -> rule.execute(bom, findings::add))
                     .isInstanceOf(MojoFailureException.class)
                     .hasMessageContaining(errorMessage);
+            assertThat(findings).containsExactly(expectedFinding);
         } else {
-            assertDoesNotThrow(() -> rule.execute(bom));
+            assertDoesNotThrow(() -> rule.execute(bom, findings::add));
+            assertThat(findings).isEmpty();
         }
     }
 
