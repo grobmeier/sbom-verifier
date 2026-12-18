@@ -16,6 +16,13 @@ limitations under the License.
 
 = SBOM Verifier release notes
 
+== 0.5.0
+
+* Set `<writeReport>true</writeReport>` on the `check` goal to write a JSON report for each module. Reporting is off by default.
+* The report records the result, the attachments and rules that ran, and structured findings. Missing-dependency findings include artifact coordinates and Maven scope.
+* The goal writes the report after a verification failure. If the write also fails, Maven keeps the original failure. A write failure alone stops the build.
+* The report format is the same for CycloneDX XML and JSON. See link:README.adoc#json-verification-report[the report configuration and CI example].
+
 == 0.4.0
 
 Published to Maven Central on 18 December 2026.

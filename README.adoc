@@ -28,9 +28,9 @@ The `check` goal runs in `verify`. Set `requireSbom=true` to fail when no suppor
 
 See link:maven-plugin/src/site/asciidoc/rules.adoc[the current rule reference].
 
-== Published release
+== Maven coordinates
 
-Version `0.4.0` is available from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/0.4.0/[Maven Central]. It checks dependency coverage and reports the Maven version requirement before rule loading. Maven downloads the plugin when you use the configuration below. No local source installation is required.
+The configuration below uses `de.grobmeier:sbom-verifier-maven-plugin:0.5.0`. Maven resolves the plugin from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/[Maven Central].
 
 See link:RELEASE_NOTES.adoc[the release notes] for release details.
 
@@ -55,7 +55,7 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
 <plugin>
   <groupId>de.grobmeier</groupId>
   <artifactId>sbom-verifier-maven-plugin</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <executions>
     <execution>
       <id>check-sbom</id>
@@ -79,9 +79,10 @@ If you use external reference checks, configure `trustedHosts` as shown in link:
 
 If the module skips deployment, set CycloneDX's `skipNotDeployed` to `false` to generate its SBOM.
 
+[[json-verification-report]]
 == JSON verification report
 
-In a source build, set `<writeReport>true</writeReport>` in the `check` goal configuration to enable reporting. Each module that runs the goal writes `sbom-verifier-report.json` to `${project.build.directory}` after verification. A second invocation in the same module replaces the file.
+Set `<writeReport>true</writeReport>` in the `check` goal configuration to enable reporting. Each module that runs the goal writes `sbom-verifier-report.json` to `${project.build.directory}` after verification. A second invocation in the same module replaces the file.
 
 The report has `schemaVersion: 1`, the module coordinates, and a `result` of `passed`, `failed`, `error`, or `skipped`.
 It lists each attachment and rule that the goal attempted. Findings include a code, severity, and details.
@@ -117,7 +118,7 @@ It declares the Maven minimum in the plugin POM. Older Maven versions stop befor
 
 [source,text]
 ----
-The plugin de.grobmeier:sbom-verifier-maven-plugin:0.4.0 requires Maven version 3.9.6
+The plugin de.grobmeier:sbom-verifier-maven-plugin:0.5.0 requires Maven version 3.9.6
 ----
 
 Run `mvn --version` to check your installation. Upgrade Maven if it is older than `3.9.6`.
