@@ -248,13 +248,13 @@ class CheckMojoTest {
                 .as("maxFailuresPerHost")
                 .isEqualTo(expectedRule.getMaxFailuresPerHost());
         assertThat(actualRule.getTimeoutMs()).as("timeoutMs").isEqualTo(expectedRule.getTimeoutMs());
+        assertThat(actualRule.getTrustedHosts()).isEqualTo(expectedRule.getTrustedHosts());
         assertThat(actualRule.getIncludes()).as("includes").isEqualTo(expectedRule.getIncludes());
         assertThat(actualRule.getExcludes()).as("excludes").isEqualTo(expectedRule.getExcludes());
     }
 
     private static final PlexusConfiguration validateReferencesConfiguration = // language=xml
-            fromString(
-                    """
+            fromString("""
                     <validateReferences>
                       <checkDependencies>false</checkDependencies>
                       <failOnAuth>true</failOnAuth>
@@ -308,13 +308,10 @@ class CheckMojoTest {
     static Stream<Arguments> createEnforcerRules_invalid() {
         return Stream.of(
                 Arguments.of(fromString("<invalidRule/>"), "Failed to instantiate"),
-                Arguments.of(
-                        fromString(
-                                """
+                Arguments.of(fromString("""
                         <checksum>
                           <invalidProperty>42</invalidProperty>
-                        </checksum>"""),
-                        "Failed to configure"));
+                        </checksum>"""), "Failed to configure"));
     }
 
     @ParameterizedTest

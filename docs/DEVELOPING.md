@@ -90,6 +90,7 @@ CycloneDX requires `skipNotDeployed=false` for modules that skip deployment. Che
 - When `completeness` is the only rule, the verifier checks attached XML and JSON without looking up dependency SBOMs.
 - Completeness excludes provided, test, and system dependencies. It permits extra SBOM components.
 - The `checksum` rule verifies recorded checksums against dependency artifacts.
+- The external reference rule contacts only hosts listed in `trustedHosts`. An empty list prevents reference requests.
 - HTTP 429, HTTP 5xx, and connection failures produce unavailable-reference warnings by default. `failOnUnavailable=true` makes these failures fatal.
 - Dependency reference findings also require `failOnDependencies=true` to fail the build.
 

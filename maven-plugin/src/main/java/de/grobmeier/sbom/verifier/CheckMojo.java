@@ -18,6 +18,7 @@ package de.grobmeier.sbom.verifier;
 import de.grobmeier.sbom.verifier.internal.Artifacts;
 import de.grobmeier.sbom.verifier.rules.CompletenessRule;
 import de.grobmeier.sbom.verifier.support.DefaultBomBuilderRequest;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -284,6 +285,9 @@ public class CheckMojo extends AbstractMojo {
         }
 
         @Override
+        @SuppressFBWarnings(
+                value = "EI_EXPOSE_REP",
+                justification = "Maven Resolver requires the same repository manager throughout the session.")
         public LocalRepositoryManager getLocalRepositoryManager() {
             return localRepositoryManager;
         }
