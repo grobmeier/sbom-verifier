@@ -25,8 +25,10 @@ import de.grobmeier.sbom.verifier.support.DefaultBillOfMaterials;
 import de.grobmeier.sbom.verifier.support.DefaultComponent;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.cyclonedx.model.Component;
 import org.cyclonedx.model.ExternalReference;
 import org.eclipse.aether.artifact.Artifact;
@@ -36,6 +38,9 @@ public final class JjsonCompletenessReader implements CompletenessBomReader {
 
     private static final long MAX_BYTES = 8 * 1024 * 1024;
     private static final Set<String> SUPPORTED_VERSIONS = Set.of("1.4", "1.5", "1.6");
+    private static final Set<String> COMPONENT_TYPES = Arrays.stream(Component.Type.values())
+            .map(Component.Type::getTypeName)
+            .collect(Collectors.toUnmodifiableSet());
 
     @Override
     public Optional<BillOfMaterials> read(Artifact sbom) throws BomBuildingException {
@@ -79,6 +84,9 @@ public final class JjsonCompletenessReader implements CompletenessBomReader {
 
     private static de.grobmeier.sbom.verifier.Component toComponent(CdxReader.Identity identity)
             throws BomBuildingException {
+        if (identity.type() != null && !COMPONENT_TYPES.contains(identity.type())) {
+            throw new IllegalArgumentException("Unknown CycloneDX component type.");
+        }
         if (identity.hashes() != null) {
             for (var hash : identity.hashes()) {
                 ChecksumAlgorithm.fromCycloneDx(hash.alg());

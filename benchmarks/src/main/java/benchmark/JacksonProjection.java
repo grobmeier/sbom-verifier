@@ -101,6 +101,7 @@ final class JacksonProjection {
         String version = null;
         List<CdxReader.Hash> hashes = null;
         List<CdxReader.Reference> externalReferences = null;
+        String type = null;
         for (String field = parser.nextFieldName(); field != null; field = parser.nextFieldName()) {
             parser.nextToken();
             switch (field) {
@@ -110,11 +111,12 @@ final class JacksonProjection {
                 case "version" -> version = nullableString(parser);
                 case "hashes" -> hashes = array(parser, JacksonProjection::hash);
                 case "externalReferences" -> externalReferences = array(parser, JacksonProjection::reference);
+                case "type" -> type = nullableString(parser);
                 default -> parser.skipChildren();
             }
         }
         require(parser.currentToken(), JsonToken.END_OBJECT);
-        return new CdxReader.Identity(purl, group, name, version, hashes, externalReferences);
+        return new CdxReader.Identity(purl, group, name, version, hashes, externalReferences, type);
     }
 
     private static CdxReader.Hash hash(JsonParser parser) throws IOException {

@@ -93,6 +93,12 @@
           "items": {
             "$ref": "#/$defs/Reference"
           }
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

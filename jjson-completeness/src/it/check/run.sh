@@ -32,6 +32,8 @@ sed 's/"type": "library",/"type": "library", "externalReferences": [{"type":"web
     "$fixture/complete.json" > "$sandbox/missing-reference-url.json"
 sed 's/"type": "library",/"type": "library", "externalReferences": [{"type":"website","url":null}],/' \
     "$fixture/complete.json" > "$sandbox/null-reference-url.json"
+sed 's/"type": "library"/"type": {}/' "$fixture/complete.json" > "$sandbox/invalid-type.json"
+sed 's/"type": "library"/"type": "unknown-type"/' "$fixture/complete.json" > "$sandbox/unknown-type.json"
 
 verify() {
     local name=$1 expected_status=$2 expected_log=$3 reader_selected=$4
@@ -59,7 +61,7 @@ verify default-missing 1 'Missing dependency: org.apache.commons:commons-lang3' 
 verify missing 1 'Missing dependency: org.apache.commons:commons-lang3' yes \
     -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=missing "$@"
 cmp "$sandbox/default-missing-report.json" "$sandbox/missing-report.json"
-for invalid in invalid invalid-version invalid-serial invalid-purl missing-group; do
+for invalid in invalid invalid-version invalid-serial invalid-purl missing-group invalid-type unknown-type; do
     verify "default-$invalid" 1 'Failed to parse BOM artifact' no "-Dbom.name=$invalid" "$@"
     verify "projected-$invalid" 1 'Failed to parse BOM artifact' no \
         -Pwith-reader -DsbomVerifier.jjsonCompleteness=true "-Dbom.name=$invalid" "$@"
