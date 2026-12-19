@@ -24,6 +24,9 @@ sed 's/"version": 1/"version": {}/' "$fixture/complete.json" > "$sandbox/invalid
 sed 's/"purl": "pkg:[^"]*"/"purl": "not-a-purl"/' "$fixture/complete.json" > "$sandbox/invalid-purl.json"
 sed 's/"purl": "pkg:[^"]*"/"version": "3.20.0"/' "$fixture/complete.json" > "$sandbox/missing-group.json"
 
+sed 's/"type": "library",/"type": "library", "hashes": [{"alg":"bogus","content":"00"}],/' \
+    "$fixture/complete.json" > "$sandbox/invalid-hash.json"
+
 verify() {
     local name=$1 expected_status=$2 expected_log=$3 reader_selected=$4
     shift 4
@@ -56,6 +59,10 @@ for invalid in invalid invalid-version invalid-purl missing-group; do
         -Pwith-reader -DsbomVerifier.jjsonCompleteness=true "-Dbom.name=$invalid" "$@"
     cmp "$sandbox/default-$invalid-report.json" "$sandbox/projected-$invalid-report.json"
 done
+verify default-invalid-hash 1 'No enum constant with spec bogus' no -Dbom.name=invalid-hash "$@"
+verify projected-invalid-hash 1 'No enum constant with spec bogus' no \
+    -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=invalid-hash "$@"
+cmp "$sandbox/default-invalid-hash-report.json" "$sandbox/projected-invalid-hash-report.json"
 verify fallback 0 'BUILD SUCCESS' no -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=fallback "$@"
 verify xml 0 'BUILD SUCCESS' no -DsbomVerifier.jjsonCompleteness=true -Dbom.type=xml "$@"
 verify mixed-rules 0 'BUILD SUCCESS' no -Pmixed-rules -DsbomVerifier.jjsonCompleteness=true "$@"

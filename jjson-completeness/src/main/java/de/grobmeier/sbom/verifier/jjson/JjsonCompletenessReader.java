@@ -18,6 +18,7 @@ package de.grobmeier.sbom.verifier.jjson;
 import de.grobmeier.sbom.verifier.BillOfMaterials;
 import de.grobmeier.sbom.verifier.BomBuildingException;
 import de.grobmeier.sbom.verifier.CompletenessBomReader;
+import de.grobmeier.sbom.verifier.Component.ChecksumAlgorithm;
 import de.grobmeier.sbom.verifier.internal.cyclonedx.CycloneDxUtils;
 import de.grobmeier.sbom.verifier.jjson.generated.CdxReader;
 import de.grobmeier.sbom.verifier.support.DefaultBillOfMaterials;
@@ -77,6 +78,11 @@ public final class JjsonCompletenessReader implements CompletenessBomReader {
 
     private static de.grobmeier.sbom.verifier.Component toComponent(CdxReader.Identity identity)
             throws BomBuildingException {
+        if (identity.hashes() != null) {
+            for (var hash : identity.hashes()) {
+                ChecksumAlgorithm.fromCycloneDx(hash.alg());
+            }
+        }
         var component = new Component();
         component.setPurl(identity.purl());
         component.setGroup(identity.group());

@@ -69,6 +69,31 @@
             "string",
             "null"
           ]
+        },
+        "hashes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Hash"
+          }
+        }
+      }
+    },
+    "Hash": {
+      "title": "Hash",
+      "type": "object",
+      "required": [
+        "alg",
+        "content"
+      ],
+      "properties": {
+        "alg": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
         }
       }
     }

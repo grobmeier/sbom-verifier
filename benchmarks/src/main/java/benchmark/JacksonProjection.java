@@ -44,7 +44,7 @@ final class JacksonProjection {
                         version = (long) parser.getIntValue();
                     }
                     case "metadata" -> metadata = metadata(parser);
-                    case "components" -> components = components(parser);
+                    case "components" -> components = array(parser, JacksonProjection::identity);
                     default -> parser.skipChildren();
                 }
             }
@@ -74,19 +74,21 @@ final class JacksonProjection {
         return new CdxReader.Metadata(component);
     }
 
-    private static List<CdxReader.Identity> components(JsonParser parser) throws IOException {
+    @FunctionalInterface
+    private interface ElementReader<T> {
+        T read(JsonParser parser) throws IOException;
+    }
+
+    private static <T> List<T> array(JsonParser parser, ElementReader<T> readElement) throws IOException {
         if (parser.currentToken() == JsonToken.VALUE_NULL) {
             return null;
         }
         require(parser.currentToken(), JsonToken.START_ARRAY);
-        if (parser.nextToken() == JsonToken.END_ARRAY) {
-            return List.of();
+        var elements = new ArrayList<T>();
+        while (parser.nextToken() != JsonToken.END_ARRAY) {
+            elements.add(readElement.read(parser));
         }
-        var components = new ArrayList<CdxReader.Identity>();
-        do {
-            components.add(identity(parser));
-        } while (parser.nextToken() != JsonToken.END_ARRAY);
-        return components;
+        return elements;
     }
 
     private static CdxReader.Identity identity(JsonParser parser) throws IOException {
@@ -95,6 +97,7 @@ final class JacksonProjection {
         String group = null;
         String name = null;
         String version = null;
+        List<CdxReader.Hash> hashes = null;
         for (String field = parser.nextFieldName(); field != null; field = parser.nextFieldName()) {
             parser.nextToken();
             switch (field) {
@@ -102,11 +105,28 @@ final class JacksonProjection {
                 case "group" -> group = nullableString(parser);
                 case "name" -> name = nullableString(parser);
                 case "version" -> version = nullableString(parser);
+                case "hashes" -> hashes = array(parser, JacksonProjection::hash);
                 default -> parser.skipChildren();
             }
         }
         require(parser.currentToken(), JsonToken.END_OBJECT);
-        return new CdxReader.Identity(purl, group, name, version);
+        return new CdxReader.Identity(purl, group, name, version, hashes);
+    }
+
+    private static CdxReader.Hash hash(JsonParser parser) throws IOException {
+        require(parser.currentToken(), JsonToken.START_OBJECT);
+        String algorithm = null;
+        String content = null;
+        for (String field = parser.nextFieldName(); field != null; field = parser.nextFieldName()) {
+            parser.nextToken();
+            switch (field) {
+                case "alg" -> algorithm = nullableString(parser);
+                case "content" -> content = nullableString(parser);
+                default -> parser.skipChildren();
+            }
+        }
+        require(parser.currentToken(), JsonToken.END_OBJECT);
+        return new CdxReader.Hash(algorithm, content);
     }
 
     private static String nullableString(JsonParser parser) throws IOException {
