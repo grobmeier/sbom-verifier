@@ -190,6 +190,56 @@ class CheckMojoTest {
         assertThat(json.at("/findings/0/code").asText()).isEqualTo("missing_sbom");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"xml", "json"})
+    void ignoresDetachedSignatureAndChecksTheDocument(String format, @TempDir Path output) throws Exception {
+        MavenProject project = reportProject(output);
+        project.setArtifact(
+                new DefaultArtifact("example", "app", "1", "compile", "jar", null, new DefaultArtifactHandler("jar")));
+        attachCycloneDx(project, output, format + ".asc", "Detached signature attachment");
+        CheckMojo mojo = createCheckMojo(project);
+        mojo.setRequireSbom(true);
+        mojo.setWriteReport(true);
+        mojo.addRule(fromString("<completeness/>"));
+
+        Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("No supported SBOM attached");
+        Path report = output.resolve("sbom-verifier-report.json");
+        var mapper = new ObjectMapper();
+        assertThat(mapper.readTree(report.toFile()).path("attachments").isEmpty())
+                .isTrue();
+
+        String valid = "xml".equals(format) ? """
+                  <bom xmlns="http://cyclonedx.org/schema/bom/1.6" version="1">
+                    <metadata><component type="application"><group>example</group><name>app</name><version>1</version></component></metadata>
+                  </bom>
+                  """ : """
+                  {"bomFormat":"CycloneDX","specVersion":"1.6","version":1,
+                   "metadata":{"component":{"type":"application","group":"example","name":"app","version":"1"}}}
+                  """;
+        Path document = attachCycloneDx(project, output, format, valid);
+        mojo.execute();
+        var checked = mapper.readTree(report.toFile());
+        assertThat(checked.path("result").asText()).isEqualTo("passed");
+        assertThat(checked.path("attachments").size()).isEqualTo(1);
+        assertThat(checked.at("/attachments/0/format").asText()).isEqualTo(format);
+
+        Files.writeString(document, "Invalid CycloneDX document");
+        Assertions.assertThatThrownBy(mojo::execute).hasMessageContaining("Failed to parse BOM artifact");
+        var failed = mapper.readTree(report.toFile());
+        assertThat(failed.path("result").asText()).isEqualTo("error");
+        assertThat(failed.at("/attachments/0/findings/0/code").asText()).isEqualTo("sbom_parse_error");
+    }
+
+    private static Path attachCycloneDx(MavenProject project, Path output, String extension, String content)
+            throws IOException {
+        var attachment = new DefaultArtifact(
+                "example", "app", "1", "compile", extension, "cyclonedx", new DefaultArtifactHandler(extension));
+        Path file = Files.writeString(output.resolve("bom." + extension), content);
+        attachment.setFile(file.toFile());
+        project.addAttachedArtifact(attachment);
+        return file;
+    }
+
     @Test
     void reportsMalformedAttachmentWithoutExceptionText(@TempDir Path output) throws Exception {
         MavenProject project = reportProject(output);

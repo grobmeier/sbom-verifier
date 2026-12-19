@@ -61,7 +61,10 @@ public class CycloneDxBomBuilder implements BomBuilder {
 
     @Override
     public boolean isSupported(Artifact billOfMaterials) {
-        return "cyclonedx".equals(billOfMaterials.getClassifier());
+        String extension = billOfMaterials.getExtension();
+        return CycloneDxUtils.CYCLONE_DX_CLASSIFIER.equals(billOfMaterials.getClassifier())
+                && !"xml.asc".equals(extension)
+                && !"json.asc".equals(extension);
     }
 
     @Override
