@@ -88,6 +88,8 @@ The report has `schemaVersion: 1`, the module coordinates, and a `result` of `pa
 It lists each attachment and rule that the goal attempted. Findings include a code, severity, and details.
 A completeness finding with code `missing_dependency` gives the artifact coordinates and Maven scope.
 
+SBOM Verifier skips detached XML and JSON signature attachments (`.xml.asc` and `.json.asc`). It checks the corresponding SBOM documents.
+
 The goal stops at the first verification failure. It attempts to write the report before returning that failure to Maven.
 If the report write also fails, Maven keeps the original verification failure and logs a warning about the write.
 If the report write is the only failure, Maven reports an execution error. This also applies if verification skips an optional SBOM.
