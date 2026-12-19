@@ -20,6 +20,9 @@ sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
 cp "$fixture/"*.json "$fixture/complete.xml" "$fixture/pom.xml" "$sandbox/"
 printf '{"bomFormat":"CycloneDX",' > "$sandbox/invalid.json"
+sed 's/"version": 1/"version": {}/' "$fixture/complete.json" > "$sandbox/invalid-version.json"
+sed 's/"purl": "pkg:[^"]*"/"purl": "not-a-purl"/' "$fixture/complete.json" > "$sandbox/invalid-purl.json"
+sed 's/"purl": "pkg:[^"]*"/"version": "3.20.0"/' "$fixture/complete.json" > "$sandbox/missing-group.json"
 
 verify() {
     local name=$1 expected_status=$2 expected_log=$3 reader_selected=$4
@@ -47,10 +50,12 @@ verify default-missing 1 'Missing dependency: org.apache.commons:commons-lang3' 
 verify missing 1 'Missing dependency: org.apache.commons:commons-lang3' yes \
     -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=missing "$@"
 cmp "$sandbox/default-missing-report.json" "$sandbox/missing-report.json"
-verify default-invalid 1 'Failed to parse BOM artifact' no -Dbom.name=invalid "$@"
-verify projected-invalid 1 'Failed to parse BOM artifact' no \
-    -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=invalid "$@"
-cmp "$sandbox/default-invalid-report.json" "$sandbox/projected-invalid-report.json"
+for invalid in invalid invalid-version invalid-purl missing-group; do
+    verify "default-$invalid" 1 'Failed to parse BOM artifact' no "-Dbom.name=$invalid" "$@"
+    verify "projected-$invalid" 1 'Failed to parse BOM artifact' no \
+        -Pwith-reader -DsbomVerifier.jjsonCompleteness=true "-Dbom.name=$invalid" "$@"
+    cmp "$sandbox/default-$invalid-report.json" "$sandbox/projected-$invalid-report.json"
+done
 verify fallback 0 'BUILD SUCCESS' no -Pwith-reader -DsbomVerifier.jjsonCompleteness=true -Dbom.name=fallback "$@"
 verify xml 0 'BUILD SUCCESS' no -DsbomVerifier.jjsonCompleteness=true -Dbom.type=xml "$@"
 verify mixed-rules 0 'BUILD SUCCESS' no -Pmixed-rules -DsbomVerifier.jjsonCompleteness=true "$@"

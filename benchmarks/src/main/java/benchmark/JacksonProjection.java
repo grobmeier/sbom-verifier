@@ -29,6 +29,7 @@ final class JacksonProjection {
     static CdxReader.Bom read(byte[] bytes) throws IOException {
         String bomFormat = null;
         String specVersion = null;
+        Long version = null;
         CdxReader.Metadata metadata = null;
         List<CdxReader.Identity> components = null;
         try (JsonParser parser = FACTORY.createParser(bytes)) {
@@ -38,6 +39,10 @@ final class JacksonProjection {
                 switch (field) {
                     case "bomFormat" -> bomFormat = nullableString(parser);
                     case "specVersion" -> specVersion = nullableString(parser);
+                    case "version" -> {
+                        require(parser.currentToken(), JsonToken.VALUE_NUMBER_INT);
+                        version = (long) parser.getIntValue();
+                    }
                     case "metadata" -> metadata = metadata(parser);
                     case "components" -> components = components(parser);
                     default -> parser.skipChildren();
@@ -48,7 +53,7 @@ final class JacksonProjection {
                 throw new IOException("Expected one BOM with metadata");
             }
         }
-        return new CdxReader.Bom(bomFormat, specVersion, metadata, components);
+        return new CdxReader.Bom(bomFormat, specVersion, version, metadata, components);
     }
 
     private static CdxReader.Metadata metadata(JsonParser parser) throws IOException {
