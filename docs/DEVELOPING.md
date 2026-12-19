@@ -73,6 +73,7 @@ Use `--expect supported` for Maven 3.9.6 or newer.
 | [CycloneDX support](../maven-plugin/src/main/java/de/grobmeier/sbom/verifier/internal/cyclonedx) | Parse XML/JSON and map components to Maven artifacts |
 | [Maven integration builds](../maven-plugin/src/it) | Consumer builds with passing and failing checks |
 | [Rule reference](../maven-plugin/src/site/asciidoc/rules.adoc) | Rule configuration |
+| [Completeness benchmark](../benchmarks/README.md) | Compare JSON readers and verify the opt-in Maven configuration |
 | [Release tools](../tools) | Bundle verification and Maven Central publication |
 
 ## Verify a consuming project

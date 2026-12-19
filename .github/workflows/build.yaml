@@ -86,6 +86,13 @@ jobs:
             -DtrimStackTrace=false \
             verify
 
+      - name: Verify the optional JJSON completeness reader
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./mvnw -B -ntp -Pjjson-completeness -DskipTests -Dinvoker.skip=true install
+          bash jjson-completeness/src/it/check/run.sh
+
       # We upload tests results.
       - name: Upload test reports
         if: always()

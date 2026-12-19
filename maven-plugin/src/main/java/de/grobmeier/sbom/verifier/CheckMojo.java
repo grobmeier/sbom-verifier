@@ -29,6 +29,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.ServiceConfigurationError;
+import java.util.ServiceLoader;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -85,6 +88,10 @@ public class CheckMojo extends AbstractMojo {
     /** Fail when the current module has no attached supported SBOM. */
     @Parameter(defaultValue = "false")
     private boolean requireSbom;
+
+    /** Use the installed JJSON reader for CycloneDX JSON when running completeness alone. */
+    @Parameter(property = "sbomVerifier.jjsonCompleteness", defaultValue = "false")
+    private boolean jjsonCompleteness;
 
     /** Write the JSON verification report to the module build directory. */
     @Parameter(defaultValue = "false")
@@ -223,24 +230,13 @@ public class CheckMojo extends AbstractMojo {
                     report.startAttachment(bomArtifact);
                 }
                 try {
-                    RepositorySystemSession effectiveRepoSession = usePrivateLocalRepo
-                            ? new CustomLocalRepositorySystemSession(repoSession, createLocalRepositoryManager())
-                            : repoSession;
-
-                    // POM projects don't have a resolved artifact
-                    org.eclipse.aether.artifact.Artifact artifact = Artifacts.toArtifact(project.getArtifact());
-                    if ("pom".equals(project.getPackaging()) && artifact.getFile() == null) {
-                        artifact = artifact.setFile(project.getFile());
-                    }
-                    BomBuilderRequest request = DefaultBomBuilderRequest.newBuilder()
-                            .setArtifact(artifact)
-                            .setMainBillOfMaterials(mainBillOfMaterials)
-                            .setResolveDependencySboms(enforcerRules.size() != 1
-                                    || !CompletenessRule.class.equals(
-                                            enforcerRules.get(0).getClass()))
-                            .get();
-
-                    BillOfMaterials billOfMaterials = bomBuilder.build(effectiveRepoSession, request);
+                    boolean completenessOnly = enforcerRules.size() == 1
+                            && CompletenessRule.class.equals(
+                                    enforcerRules.get(0).getClass());
+                    var projected = readCompletenessProjection(mainBillOfMaterials, completenessOnly);
+                    BillOfMaterials billOfMaterials = projected.isPresent()
+                            ? projected.get()
+                            : buildBom(bomBuilder, mainBillOfMaterials, completenessOnly);
                     executeRules(billOfMaterials, enforcerRules, report);
                     if (report != null) {
                         report.finishAttachment();
@@ -256,6 +252,51 @@ public class CheckMojo extends AbstractMojo {
             }
         }
         return false;
+    }
+
+    private Optional<BillOfMaterials> readCompletenessProjection(
+            org.eclipse.aether.artifact.Artifact sbom, boolean completenessOnly)
+            throws MojoExecutionException, BomBuildingException {
+        if (!jjsonCompleteness
+                || !completenessOnly
+                || !"cyclonedx".equals(sbom.getClassifier())
+                || !"json".equals(sbom.getExtension())) {
+            return Optional.empty();
+        }
+        CompletenessBomReader reader;
+        try {
+            reader = ServiceLoader.load(CompletenessBomReader.class, CompletenessBomReader.class.getClassLoader())
+                    .findFirst()
+                    .orElseThrow(
+                            () -> new MojoExecutionException(
+                                    "Add sbom-verifier-jjson-completeness as a plugin dependency to enable jjsonCompleteness."));
+        } catch (ServiceConfigurationError error) {
+            throw new MojoExecutionException("Failed to load the JJSON completeness reader.", error);
+        }
+        var projected = reader.read(sbom);
+        if (projected.isPresent()) {
+            getLog().debug("Using the JJSON completeness reader for " + sbom);
+        }
+        return projected;
+    }
+
+    private BillOfMaterials buildBom(
+            BomBuilder bomBuilder, org.eclipse.aether.artifact.Artifact mainBillOfMaterials, boolean completenessOnly)
+            throws MojoExecutionException, BomBuildingException {
+        RepositorySystemSession effectiveRepoSession = usePrivateLocalRepo
+                ? new CustomLocalRepositorySystemSession(repoSession, createLocalRepositoryManager())
+                : repoSession;
+        org.eclipse.aether.artifact.Artifact artifact = Artifacts.toArtifact(project.getArtifact());
+        // POM projects do not have a resolved artifact.
+        if ("pom".equals(project.getPackaging()) && artifact.getFile() == null) {
+            artifact = artifact.setFile(project.getFile());
+        }
+        BomBuilderRequest request = DefaultBomBuilderRequest.newBuilder()
+                .setArtifact(artifact)
+                .setMainBillOfMaterials(mainBillOfMaterials)
+                .setResolveDependencySboms(!completenessOnly)
+                .get();
+        return bomBuilder.build(effectiveRepoSession, request);
     }
 
     private void executeRules(

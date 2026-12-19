@@ -817,6 +817,14 @@
   </reporting>
 
   <profiles>
+    <profile>
+      <id>jjson-completeness</id>
+      <modules>
+        <module>jjson-completeness</module>
+        <module>benchmarks</module>
+      </modules>
+    </profile>
+
 
     <!--
       ~ Profile active for all JARs that will be published to Maven Central.
