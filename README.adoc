@@ -111,7 +111,8 @@ Add an artifact upload step after the Maven build in GitHub Actions to retain re
 
 The source build includes an optional JJSON reader for CycloneDX 1.4–1.6 JSON.
 It applies when the configured rule list contains only `completeness`.
-XML, other rule combinations, and JSON outside the projection use the usual builder.
+The standard builder handles XML and mixed rule sets. It also handles JSON when the adapter cannot read the projection.
+Use full CycloneDX schema validation separately if your workflow requires it.
 
 Maven resolves JJSON Stream 12 and the JJSON Codegen Maven Plugin 12 from Central.
 Run `mvn -Pjjson-completeness install` from the SBOM Verifier root.

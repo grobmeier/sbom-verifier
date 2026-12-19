@@ -19,6 +19,12 @@
       "minimum": -2147483648,
       "maximum": 2147483647
     },
+    "serialNumber": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "metadata": {
       "title": "Metadata",
       "type": "object",
@@ -78,6 +84,15 @@
           "items": {
             "$ref": "#/$defs/Hash"
           }
+        },
+        "externalReferences": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
         }
       }
     },
@@ -93,6 +108,22 @@
           "type": "string"
         },
         "content": {
+          "type": "string"
+        }
+      }
+    },
+    "Reference": {
+      "title": "Reference",
+      "type": "object",
+      "required": [
+        "type",
+        "url"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "url": {
           "type": "string"
         }
       }

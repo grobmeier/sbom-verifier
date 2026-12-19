@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.util.Optional;
 import java.util.Set;
 import org.cyclonedx.model.Component;
+import org.cyclonedx.model.ExternalReference;
 import org.eclipse.aether.artifact.Artifact;
 
 /** Reads the CycloneDX JSON projection used by the completeness rule. */
@@ -81,6 +82,13 @@ public final class JjsonCompletenessReader implements CompletenessBomReader {
         if (identity.hashes() != null) {
             for (var hash : identity.hashes()) {
                 ChecksumAlgorithm.fromCycloneDx(hash.alg());
+            }
+        }
+        if (identity.externalReferences() != null) {
+            for (var reference : identity.externalReferences()) {
+                if (ExternalReference.Type.fromString(reference.type()) == null) {
+                    throw new IllegalArgumentException("Unknown CycloneDX external reference type.");
+                }
             }
         }
         var component = new Component();

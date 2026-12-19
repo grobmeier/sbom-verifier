@@ -30,6 +30,7 @@ final class JacksonProjection {
         String bomFormat = null;
         String specVersion = null;
         Long version = null;
+        String serialNumber = null;
         CdxReader.Metadata metadata = null;
         List<CdxReader.Identity> components = null;
         try (JsonParser parser = FACTORY.createParser(bytes)) {
@@ -43,6 +44,7 @@ final class JacksonProjection {
                         require(parser.currentToken(), JsonToken.VALUE_NUMBER_INT);
                         version = (long) parser.getIntValue();
                     }
+                    case "serialNumber" -> serialNumber = nullableString(parser);
                     case "metadata" -> metadata = metadata(parser);
                     case "components" -> components = array(parser, JacksonProjection::identity);
                     default -> parser.skipChildren();
@@ -53,7 +55,7 @@ final class JacksonProjection {
                 throw new IOException("Expected one BOM with metadata");
             }
         }
-        return new CdxReader.Bom(bomFormat, specVersion, version, metadata, components);
+        return new CdxReader.Bom(bomFormat, specVersion, version, serialNumber, metadata, components);
     }
 
     private static CdxReader.Metadata metadata(JsonParser parser) throws IOException {
@@ -98,6 +100,7 @@ final class JacksonProjection {
         String name = null;
         String version = null;
         List<CdxReader.Hash> hashes = null;
+        List<CdxReader.Reference> externalReferences = null;
         for (String field = parser.nextFieldName(); field != null; field = parser.nextFieldName()) {
             parser.nextToken();
             switch (field) {
@@ -106,11 +109,12 @@ final class JacksonProjection {
                 case "name" -> name = nullableString(parser);
                 case "version" -> version = nullableString(parser);
                 case "hashes" -> hashes = array(parser, JacksonProjection::hash);
+                case "externalReferences" -> externalReferences = array(parser, JacksonProjection::reference);
                 default -> parser.skipChildren();
             }
         }
         require(parser.currentToken(), JsonToken.END_OBJECT);
-        return new CdxReader.Identity(purl, group, name, version, hashes);
+        return new CdxReader.Identity(purl, group, name, version, hashes, externalReferences);
     }
 
     private static CdxReader.Hash hash(JsonParser parser) throws IOException {
@@ -127,6 +131,22 @@ final class JacksonProjection {
         }
         require(parser.currentToken(), JsonToken.END_OBJECT);
         return new CdxReader.Hash(algorithm, content);
+    }
+
+    private static CdxReader.Reference reference(JsonParser parser) throws IOException {
+        require(parser.currentToken(), JsonToken.START_OBJECT);
+        String type = null;
+        String url = null;
+        for (String field = parser.nextFieldName(); field != null; field = parser.nextFieldName()) {
+            parser.nextToken();
+            switch (field) {
+                case "type" -> type = nullableString(parser);
+                case "url" -> url = nullableString(parser);
+                default -> parser.skipChildren();
+            }
+        }
+        require(parser.currentToken(), JsonToken.END_OBJECT);
+        return new CdxReader.Reference(type, url);
     }
 
     private static String nullableString(JsonParser parser) throws IOException {
