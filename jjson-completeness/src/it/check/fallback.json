@@ -1,0 +1,20 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "group": "example",
+      "name": "app",
+      "version": "1"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "commons-lang3",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.20.0?type=jar"
+    }
+  ]
+}

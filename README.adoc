@@ -105,6 +105,36 @@ Add an artifact upload step after the Maven build in GitHub Actions to retain re
     path: '**/target/sbom-verifier-report.json'
 ----
 
+== Use the optional JJSON completeness reader
+
+The source build includes an optional JJSON reader for CycloneDX 1.4–1.6 JSON.
+It applies when the configured rule list contains only `completeness`.
+XML, other rule combinations, and JSON outside the projection use the usual builder.
+
+Maven resolves JJSON Stream 12 and the JJSON Codegen Maven Plugin 12 from Central.
+Run `mvn -Pjjson-completeness install` from the SBOM Verifier root.
+In the consuming project, use the installed plugin version. Add the adapter
+under the plugin's `<dependencies>` and enable it in the check configuration.
+
+[source,xml]
+----
+<dependencies>
+  <dependency>
+    <groupId>de.grobmeier</groupId>
+    <artifactId>sbom-verifier-jjson-completeness</artifactId>
+    <version>0.5.0-SNAPSHOT</version>
+  </dependency>
+</dependencies>
+<configuration>
+  <jjsonCompleteness>true</jjsonCompleteness>
+  <requireSbom>true</requireSbom>
+  <rules><completeness/></rules>
+</configuration>
+----
+
+Use the same version for the plugin and the adapter.
+See the link:benchmarks/README.md[benchmark module] for scope, results, and run instructions.
+
 == Scope
 
 Completeness compares the Maven dependency graph with the SBOM. It does not inspect packaged or shaded archive contents, assess vulnerabilities, or establish CRA conformity.

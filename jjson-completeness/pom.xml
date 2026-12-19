@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- tag::license[]
+  ~
+  ~ Copyright © 2026 Christian Grobmeier, Piotr P. Karwasz
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     https://apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~
+  ~ end::license[] -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>de.grobmeier</groupId>
+    <artifactId>sbom-verifier-parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+
+  <artifactId>sbom-verifier-jjson-completeness</artifactId>
+  <name>SBOM Verifier JJSON Completeness Reader</name>
+
+  <properties>
+    <jjson.version>12</jjson.version>
+    <cyclonedx.skipNotDeployed>false</cyclonedx.skipNotDeployed>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>de.grobmeier</groupId>
+      <artifactId>sbom-verifier-maven-plugin</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.resolver</groupId>
+      <artifactId>maven-resolver-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.cyclonedx</groupId>
+      <artifactId>cyclonedx-core-java</artifactId>
+      <version>13.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>de.grobmeier.json</groupId>
+      <artifactId>jjson-stream</artifactId>
+      <version>${jjson.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.grobmeier.json</groupId>
+        <artifactId>jjson-codegen-maven-plugin</artifactId>
+        <version>${jjson.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <schema>${project.basedir}/src/main/schema/cyclonedx-identity.json</schema>
+              <packageName>de.grobmeier.sbom.verifier.jjson.generated</packageName>
+              <readerClass>CdxReader</readerClass>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
