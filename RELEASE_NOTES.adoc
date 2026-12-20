@@ -16,6 +16,12 @@ limitations under the License.
 
 = SBOM Verifier release notes
 
+== 0.6.0
+
+* Check CycloneDX XML and JSON when the build also attaches detached signatures. The verifier skips `.xml.asc` and `.json.asc` attachments.
+* Use the optional JJSON 12 adapter for completeness-only checks of CycloneDX 1.4–1.6 JSON. The standard reader handles XML, mixed rule sets, and JSON that the projection cannot read.
+* Use `de.grobmeier:sbom-verifier-jjson-completeness:0.6.0` as a plugin dependency to enable the adapter. See link:README.adoc[the configuration example].
+
 == 0.5.0
 
 * Set `<writeReport>true</writeReport>` on the `check` goal to write a JSON report for each module. Reporting is off by default.

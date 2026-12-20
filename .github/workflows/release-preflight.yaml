@@ -35,4 +35,6 @@ jobs:
       - name: Test release command without upload
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Verify release profile without signing or upload
-        run: ./mvnw -B -Prelease -Drevision=0.5.0 -Dgpg.skip=true verify
+        run: ./mvnw -B -ntp -Prelease,jjson-completeness -pl maven-plugin,jjson-completeness -am -Drevision=0.6.0 -Dgpg.skip=true install
+      - name: Verify the release adapter in a consumer build
+        run: bash jjson-completeness/src/it/check/run.sh -Dverifier.version=0.6.0

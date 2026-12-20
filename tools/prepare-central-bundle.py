@@ -23,13 +23,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
-def prepare(target, version, fingerprint, output):
-    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
-        raise ValueError('Use a release version such as 0.3.0.')
-    fingerprint = fingerprint.upper()
-    if not re.fullmatch(r'[0-9A-F]{40}|[0-9A-F]{64}', fingerprint):
-        raise ValueError('Supply the full release signing key fingerprint.')
-    artifact = 'sbom-verifier-maven-plugin'
+def artifact_files(target, artifact, version, fingerprint):
     base = f'{artifact}-{version}'
     files = {f'{base}{suffix}': target / f'{base}{suffix}'
              for suffix in ('.pom', '.jar', '-sources.jar', '-javadoc.jar')}
@@ -45,11 +39,14 @@ def prepare(target, version, fingerprint, output):
     if pom.find('m:parent', ns) is not None or 'SNAPSHOT' in ET.tostring(pom, encoding='unicode'):
         raise ValueError('The candidate POM must be flattened and contain no SNAPSHOT references.')
     with ZipFile(files[f'{base}.jar']) as jar:
-        descriptor = ET.fromstring(jar.read('META-INF/maven/plugin.xml'))
-        if (descriptor.findtext('groupId'), descriptor.findtext('artifactId'),
-                descriptor.findtext('version'), descriptor.findtext('goalPrefix')) != (
-                'de.grobmeier', artifact, version, 'sbom-verifier'):
-            raise ValueError('The plugin descriptor does not match the release coordinates.')
+        if artifact == 'sbom-verifier-maven-plugin':
+            descriptor = ET.fromstring(jar.read('META-INF/maven/plugin.xml'))
+            if (descriptor.findtext('groupId'), descriptor.findtext('artifactId'),
+                    descriptor.findtext('version'), descriptor.findtext('goalPrefix')) != (
+                    'de.grobmeier', artifact, version, 'sbom-verifier'):
+                raise ValueError('The plugin descriptor does not match the release coordinates.')
+        elif 'META-INF/services/de.grobmeier.sbom.verifier.CompletenessBomReader' not in jar.namelist():
+            raise ValueError('The adapter JAR is missing its service registration.')
     for suffix in ('-sources.jar', '-javadoc.jar'):
         with ZipFile(files[base + suffix]) as jar:
             if not any(n.endswith('.java' if suffix == '-sources.jar' else '.html') for n in jar.namelist()):
@@ -70,12 +67,26 @@ def prepare(target, version, fingerprint, output):
         entries[name + '.asc'] = signature.read_bytes()
         for algorithm in ('md5', 'sha1', 'sha256', 'sha512'):
             entries[name + '.' + algorithm] = hashlib.new(algorithm, data).hexdigest().encode('ascii')
+    return entries
+
+
+def prepare(target, adapter_target, version, fingerprint, output):
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+        raise ValueError('Use a release version such as 0.3.0.')
+    fingerprint = fingerprint.upper()
+    if not re.fullmatch(r'[0-9A-F]{40}|[0-9A-F]{64}', fingerprint):
+        raise ValueError('Supply the full release signing key fingerprint.')
+    entries = {}
+    for artifact, module_target in (('sbom-verifier-maven-plugin', target),
+                                    ('sbom-verifier-jjson-completeness', adapter_target)):
+        prefix = f'de/grobmeier/{artifact}/{version}/'
+        for name, data in artifact_files(module_target, artifact, version, fingerprint).items():
+            entries[prefix + name] = data
     output.parent.mkdir(parents=True, exist_ok=True)
-    prefix = f'de/grobmeier/{artifact}/{version}/'
     with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
         for name, data in sorted(entries.items()):
-            archive.writestr(prefix + name, data)
-    print(f'Verified six artifacts and signatures. Created {output} with {len(entries)} files.')
+            archive.writestr(name, data)
+    print(f'Verified twelve artifacts and signatures. Created {output} with {len(entries)} files.')
     print('No files were uploaded.')
 
 
@@ -84,9 +95,10 @@ if __name__ == '__main__':
     parser.add_argument('--version', required=True)
     parser.add_argument('--signing-fingerprint', required=True)
     parser.add_argument('--target', type=Path, default=Path('maven-plugin/target'))
+    parser.add_argument('--adapter-target', type=Path, default=Path('jjson-completeness/target'))
     parser.add_argument('--output', type=Path, default=Path('maven-plugin/target/release/central-bundle.zip'))
     args = parser.parse_args()
     try:
-        prepare(args.target, args.version, args.signing_fingerprint, args.output)
+        prepare(args.target, args.adapter_target, args.version, args.signing_fingerprint, args.output)
     except (ValueError, OSError, ET.ParseError) as error:
         parser.exit(1, f'Bundle preparation failed: {error}\n')

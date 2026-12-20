@@ -55,7 +55,7 @@ class ReleaseCommandTest(unittest.TestCase):
     def test_dry_run_does_not_execute_maven(self):
         result = self.invoke('--dry-run', '0.3.0')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('-Prelease,central-upload', result.stdout)
+        self.assertIn('-Prelease,jjson-completeness,central-upload', result.stdout)
         self.assertFalse((self.root / 'invoked-arguments').exists())
 
     def test_missing_credentials_abort_before_maven(self):
@@ -88,7 +88,8 @@ class ReleaseCommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         arguments = (self.root / 'invoked-arguments').read_text().splitlines()
         self.assertEqual(arguments, ['-B', '--settings', 'docs/maven-release-settings.xml',
-                         '-Prelease,central-upload', '-Drevision=0.3.0', '-Dgpg.keyname=' + 'A' * 40,
+                         '-Prelease,jjson-completeness,central-upload', '-pl', 'maven-plugin,jjson-completeness', '-am',
+                         '-Drevision=0.3.0', '-Dgpg.keyname=' + 'A' * 40,
                          'clean', 'deploy'])
         self.assertNotIn('fixture-secret', result.stdout + result.stderr + str(arguments))
         self.assertNotIn('fixture-user', result.stdout + result.stderr + str(arguments))

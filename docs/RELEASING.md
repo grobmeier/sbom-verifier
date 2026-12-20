@@ -68,7 +68,8 @@ Enter the passphrase or hardware-key PIN in the GPG prompt. The agent cache can 
 Run tests and build signed artifacts:
 
 ```sh
-./mvnw -B -Prelease -Drevision=VERSION -Dgpg.keyname="$RELEASE_SIGNING_KEY" clean verify
+./mvnw -B -Prelease,jjson-completeness -pl maven-plugin,jjson-completeness -am \
+  -Drevision=VERSION -Dgpg.keyname="$RELEASE_SIGNING_KEY" clean verify
 ```
 
 Assemble and inspect the bundle:
@@ -78,16 +79,16 @@ python3 tools/prepare-central-bundle.py --version VERSION --signing-fingerprint 
 unzip -l maven-plugin/target/release/central-bundle.zip
 ```
 
-The bundle tool verifies coordinates, the goal prefix, POM metadata, source/Javadoc contents, and six signatures.
-The bundle contains the flattened POM, plugin JAR, sources, Javadoc, and CycloneDX XML/JSON attachments with checksums.
-The flattened POM has no parent dependency. The build parent is excluded from publication.
+The bundle tool verifies coordinates, the goal prefix, POM metadata, source and Javadoc contents, and all twelve signatures.
+The bundle contains a flattened POM, binary, sources, Javadoc, and CycloneDX XML and JSON for each artifact. Both sets include checksums.
+The flattened POMs resolve without the build parent. The release reactor excludes benchmarks, and the publisher excludes the build parent.
 
 This check verifies the local bundle. Maven Central performs its own validation during publication.
 
 ## Publish to Maven Central
 
 The `release` profile builds signed artifacts. The `central-upload` profile enables automatic upload and publication through the Central publisher.
-Both profiles are required for publication.
+The `jjson-completeness` profile adds the adapter. Publication selects the plugin and adapter modules.
 
 Inspect the publication command without running Maven:
 
@@ -102,7 +103,7 @@ python3 tools/release-to-central.py VERSION
 ```
 
 The command checks the tag, working tree, and required environment variables.
-It invokes Maven with the release version, signing key, dedicated settings, and `release,central-upload` profiles.
+It invokes Maven with the release version, signing key, dedicated settings, and `release,jjson-completeness,central-upload` profiles.
 Maven signs the artifacts, uploads the bundle, waits for Central validation, and publishes it automatically.
 The command waits for the published result.
 
@@ -110,7 +111,7 @@ Pushes, merges, and tag creation do not invoke publication. The release-prefligh
 
 ## Verify publication
 
-Confirm that Maven reports publication. Resolve the published coordinates from a clean Maven repository.
+Confirm that Maven reports publication. Resolve the published plugin and adapter from a clean Maven repository. Run the completeness fixture with and without the adapter.
 Maven Central release versions are immutable.
 
 ## References

@@ -33,7 +33,8 @@ def main():
     tag = f'sbom-verifier-{args.version}'
     key = os.environ.get('RELEASE_SIGNING_KEY', '')
     command = ['./mvnw', '-B', '--settings', 'docs/maven-release-settings.xml',
-               '-Prelease,central-upload', f'-Drevision={args.version}',
+               '-Prelease,jjson-completeness,central-upload', '-pl', 'maven-plugin,jjson-completeness', '-am',
+               f'-Drevision={args.version}',
                '-Dgpg.keyname=' + (key if not args.dry_run else '<RELEASE_SIGNING_KEY>'), 'clean', 'deploy']
     if args.dry_run:
         print(f'Require a clean checkout at tag {tag} and an unlocked published signing key.')
