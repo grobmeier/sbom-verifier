@@ -22,7 +22,7 @@
     <artifactId>sbom-verifier-benchmarks</artifactId>
     <version>1.0-SNAPSHOT</version>
     <properties>
-        <revision>0.5.0-SNAPSHOT</revision>
+        <revision>0.6.0-SNAPSHOT</revision>
         <verifier.version>${revision}</verifier.version>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>

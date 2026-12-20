@@ -30,7 +30,7 @@ See link:maven-plugin/src/site/asciidoc/rules.adoc[the current rule reference].
 
 == Maven coordinates
 
-The configuration below uses `de.grobmeier:sbom-verifier-maven-plugin:0.5.0`. Maven resolves the plugin from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/[Maven Central].
+The configuration below uses `de.grobmeier:sbom-verifier-maven-plugin:0.6.0`. Maven resolves the plugin from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/[Maven Central].
 
 See link:RELEASE_NOTES.adoc[the release notes] for release details.
 
@@ -55,7 +55,7 @@ Add both plugins under `<build><plugins>` in each module you want to check. Cycl
 <plugin>
   <groupId>de.grobmeier</groupId>
   <artifactId>sbom-verifier-maven-plugin</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <executions>
     <execution>
       <id>check-sbom</id>
@@ -109,15 +109,13 @@ Add an artifact upload step after the Maven build in GitHub Actions to retain re
 
 == Use the optional JJSON completeness reader
 
-The source build includes an optional JJSON reader for CycloneDX 1.4–1.6 JSON.
+The optional JJSON reader supports CycloneDX 1.4–1.6 JSON.
 It applies when the configured rule list contains only `completeness`.
 The standard builder handles XML and mixed rule sets. It also handles JSON when the adapter cannot read the projection.
 Use full CycloneDX schema validation separately if your workflow requires it.
 
-Maven resolves JJSON Stream 12 and the JJSON Codegen Maven Plugin 12 from Central.
-Run `mvn -Pjjson-completeness install` from the SBOM Verifier root.
-In the consuming project, use the installed plugin version. Add the adapter
-under the plugin's `<dependencies>` and enable it in the check configuration.
+Maven Central provides the adapter and its JJSON Stream 12 dependency.
+Add the adapter under the plugin's `<dependencies>`. Enable it in the `check` execution configuration.
 
 [source,xml]
 ----
@@ -125,7 +123,7 @@ under the plugin's `<dependencies>` and enable it in the check configuration.
   <dependency>
     <groupId>de.grobmeier</groupId>
     <artifactId>sbom-verifier-jjson-completeness</artifactId>
-    <version>0.5.0-SNAPSHOT</version>
+    <version>0.6.0</version>
   </dependency>
 </dependencies>
 <configuration>
@@ -151,7 +149,7 @@ It declares the Maven minimum in the plugin POM. Older Maven versions stop befor
 
 [source,text]
 ----
-The plugin de.grobmeier:sbom-verifier-maven-plugin:0.5.0 requires Maven version 3.9.6
+The plugin de.grobmeier:sbom-verifier-maven-plugin:0.6.0 requires Maven version 3.9.6
 ----
 
 Run `mvn --version` to check your installation. Upgrade Maven if it is older than `3.9.6`.

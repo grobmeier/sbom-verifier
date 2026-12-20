@@ -26,6 +26,7 @@
 
   <artifactId>sbom-verifier-jjson-completeness</artifactId>
   <name>SBOM Verifier JJSON Completeness Reader</name>
+  <description>Optional JJSON reader for CycloneDX JSON completeness checks in SBOM Verifier.</description>
 
   <properties>
     <jjson.version>12</jjson.version>

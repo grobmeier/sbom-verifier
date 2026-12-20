@@ -23,7 +23,7 @@
   <version>1</version>
   <packaging>pom</packaging>
   <properties>
-    <verifier.version>0.5.0-SNAPSHOT</verifier.version>
+    <verifier.version>0.6.0-SNAPSHOT</verifier.version>
     <bom.name>complete</bom.name>
     <bom.type>json</bom.type>
   </properties>
