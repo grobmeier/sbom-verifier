@@ -28,6 +28,8 @@ The `check` goal runs in `verify`. Set `requireSbom=true` to fail when no suppor
 
 See link:maven-plugin/src/site/asciidoc/rules.adoc[the current rule reference].
 
+Support the maintainers on GitHub: https://github.com/sponsors/grobmeier[Christian Grobmeier] or https://github.com/sponsors/ppkarwasz[Piotr P. Karwasz].
+
 == Maven coordinates
 
 The configuration below uses `de.grobmeier:sbom-verifier-maven-plugin:0.6.0`. Maven resolves the plugin from https://repo.maven.apache.org/maven2/de/grobmeier/sbom-verifier-maven-plugin/[Maven Central].
