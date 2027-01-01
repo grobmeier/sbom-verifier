@@ -29,7 +29,7 @@
   <description>Optional JJSON reader for CycloneDX JSON completeness checks in SBOM Verifier.</description>
 
   <properties>
-    <jjson.version>12</jjson.version>
+    <jjson.version>13.6.0</jjson.version>
     <cyclonedx.skipNotDeployed>false</cyclonedx.skipNotDeployed>
   </properties>
 
@@ -48,7 +48,7 @@
     <dependency>
       <groupId>org.cyclonedx</groupId>
       <artifactId>cyclonedx-core-java</artifactId>
-      <version>13.4.0</version>
+      <version>13.5.0</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
