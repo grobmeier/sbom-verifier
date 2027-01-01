@@ -126,7 +126,7 @@
     <dependency>
       <groupId>org.cyclonedx</groupId>
       <artifactId>cyclonedx-core-java</artifactId>
-      <version>13.4.0</version>
+      <version>13.5.0</version>
     </dependency>
 
     <dependency>
@@ -177,7 +177,7 @@
     <dependency>
       <groupId>org.codehaus.plexus</groupId>
       <artifactId>plexus-xml</artifactId>
-      <version>3.1.2</version>
+      <version>4.2.2</version>
       <scope>test</scope>
     </dependency>
 
@@ -201,7 +201,7 @@
       <plugin>
         <groupId>org.eclipse.sisu</groupId>
         <artifactId>sisu-maven-plugin</artifactId>
-        <version>1.1.1</version>
+        <version>1.1.2</version>
         <executions>
           <execution>
             <id>generate-sisu-descriptor</id>
@@ -230,7 +230,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-invoker-plugin</artifactId>
-        <version>3.10.1</version>
+        <version>3.11.0</version>
         <executions>
           <execution>
             <id>invoke-its</id>

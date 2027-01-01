@@ -109,26 +109,26 @@
     <maven.site.deploy.skip>true</maven.site.deploy.skip>
 
     <!-- Maven plugin dependencies -->
-    <error_prone.version>2.52.0</error_prone.version>
+    <error_prone.version>2.54.0</error_prone.version>
     <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
     <palantir-java-format.version>2.103.0</palantir-java-format.version>
 
     <!-- Maven plugin versions -->
     <apache-jar-resource-bundle.version>1.5</apache-jar-resource-bundle.version>
     <apache-rat-plugin.version>0.18</apache-rat-plugin.version>
-    <bnd-baseline-maven-plugin.version>7.4.0</bnd-baseline-maven-plugin.version>
-    <build-helper-maven-plugin.version>3.7.0</build-helper-maven-plugin.version>
+    <bnd-baseline-maven-plugin.version>7.5.0</bnd-baseline-maven-plugin.version>
+    <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     <commons-codec.version>1.23.0</commons-codec.version>
     <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
-    <flatten-maven-plugin.version>1.9.0</flatten-maven-plugin.version>
+    <flatten-maven-plugin.version>1.10.2</flatten-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <log4j-changelog-maven-plugin.version>0.9.0</log4j-changelog-maven-plugin.version>
     <maven-artifact-plugin.version>3.7.0</maven-artifact-plugin.version>
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
-    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <maven-enforcer-plugin.version>3.8.0</maven-enforcer-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
@@ -136,11 +136,11 @@
     <maven-plugin-plugin.version>3.16.0</maven-plugin-plugin.version>
     <maven-remote-resources-plugin.version>3.3.0</maven-remote-resources-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
-    <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
-    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     <mimir.version>0.7.9</mimir.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
-    <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
+    <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
 
     <!-- Dependency versions -->
     <assertj.version>3.27.7</assertj.version>
@@ -155,17 +155,17 @@
       ~
       ~ Baseline: Maven 3.9.x
       -->
-    <maven.version>3.9.16</maven.version>
+    <maven.version>3.10.3</maven.version>
     <maven-resolver.version>1.9.27</maven-resolver.version>
     <!-- Pinned transitive versions -->
-    <jackson.version>2.22.4</jackson.version>
+    <jackson.version>2.23.1</jackson.version>
 
     <!-- Dummy version will be updated by parse-version mojo -->
     <parsedVersion.majorVersion />
     <parsedVersion.minorVersion />
 
     <!-- Maven plugins version -->
-    <asciidoctor-parser-doxia-module.version>3.2.0</asciidoctor-parser-doxia-module.version>
+    <asciidoctor-parser-doxia-module.version>3.3.0</asciidoctor-parser-doxia-module.version>
     <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
     <maven-project-info-reports-plugin.version>3.9.0</maven-project-info-reports-plugin.version>
   </properties>
@@ -188,13 +188,13 @@
       <dependency>
         <groupId>org.apache.commons</groupId>
         <artifactId>commons-lang3</artifactId>
-        <version>3.21.0</version>
+        <version>3.22.0</version>
       </dependency>
 
       <dependency>
         <groupId>org.codehaus.plexus</groupId>
         <artifactId>plexus-utils</artifactId>
-        <version>4.1.0</version>
+        <version>4.3.0</version>
       </dependency>
 
       <dependency>
@@ -313,7 +313,7 @@
       <dependency>
         <groupId>org.mockito</groupId>
         <artifactId>mockito-bom</artifactId>
-        <version>5.24.0</version>
+        <version>5.25.0</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
